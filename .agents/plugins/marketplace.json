@@ -1,0 +1,20 @@
+{
+  "name": "telbox",
+  "interface": {
+    "displayName": "Telbox AI"
+  },
+  "plugins": [
+    {
+      "name": "telbox-ai",
+      "source": {
+        "source": "local",
+        "path": "./codex/telbox-ai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

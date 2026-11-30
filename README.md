@@ -31,7 +31,14 @@ This repository is a Claude Code plugin marketplace. In Claude Code:
 
 ### Codex
 
-Install **Telbox AI** from the Codex plugin directory. The plugin source is in `codex/telbox-ai`.
+Add this repository as a plugin marketplace, then install the plugin:
+
+```bash
+codex plugin marketplace add https://github.com/TelboxAI/telbox-ai-plugins
+codex plugin add telbox-ai@telbox
+```
+
+The plugin source is in `codex/telbox-ai`.
 
 ## Connect your phone
 
