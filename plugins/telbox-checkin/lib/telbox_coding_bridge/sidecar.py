@@ -748,9 +748,13 @@ class _ClientCache:
 
 
 def _cached_bot_id(cfg: Any, coord: CheckinCoordinator) -> str | None:
+    """The saved bot id, only while it is ACTIVE. A pending bot has no chat to read; reading
+    it failed, dropped the cache, and the next poll registered again, every ~10 s."""
     key = f"{cfg.api_base_url}|{coord.brand.key}|{coord.bot_name.lower()}"
     cached = cfg.host_bots.get(key)
-    return str(cached["bot_id"]) if isinstance(cached, dict) and cached.get("bot_id") else None
+    if isinstance(cached, dict) and cached.get("bot_id") and cached.get("status", "active") == "active":
+        return str(cached["bot_id"])
+    return None
 
 
 # The server allows each client one chat read per 10 s (mcp.bot_read: burst 30, 360/h).

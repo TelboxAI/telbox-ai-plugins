@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
+import copy
 import json
 import os
 import re
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -14,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from telbox_coding_bridge import __version__
+from telbox_coding_bridge import __version__, filelock
 
 
 def restrict_fd(fd: int) -> None:
@@ -101,6 +104,11 @@ class BridgeConfig:
     # `save_config` writes the user value back for any field still holding its overlay, so a
     # repo's `.telbox-checkin.json` or a one-off `TELBOX_*` env var never becomes global.
     _overlays: dict[str, tuple[Any, Any]] = field(default_factory=dict, repr=False, compare=False)
+    # What the user config file held when this object was loaded (or last saved). `save_config`
+    # writes only the fields that changed since, so a process holding an old copy (an MCP server
+    # or relay that loaded the file hours ago) cannot wipe out another process's saved bot or
+    # put back a token that was refreshed meanwhile. None (built by hand): a full write.
+    _baseline: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
     def _overlay(self, name: str, value: Any) -> None:
         original = self._overlays[name][0] if name in self._overlays else getattr(self, name)
@@ -371,13 +379,17 @@ def load_config(
     env_mode = os.environ.get("TELBOX_CHECKIN_MODE", "").strip()
     if env_mode:
         cfg._overlay("mode", _coerce_mode(env_mode, cfg.mode))
+    cfg._baseline = _user_payload(cfg)
     return cfg
 
 
-def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
-    """Atomically persist user config with 0600 permissions (never writes to workspace)."""
-    path = config_path or default_config_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+_TOKEN_FIELDS = ("access_token", "refresh_token", "token_expires_at")
+_SAVE_THREAD_LOCK = threading.RLock()
+
+
+def _user_payload(cfg: BridgeConfig) -> dict[str, Any]:
+    """The user-config file content for ``cfg`` (a deep copy, safe to keep as a baseline)."""
+
     def _v(name: str) -> Any:
         # A field still holding its workspace/env overlay is written as the user's own value.
         current = getattr(cfg, name)
@@ -386,25 +398,114 @@ def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
             return overlay[0]
         return current
 
-    payload = {
-        "api_base_url": _v("api_base_url"),
-        "mcp_url": _v("mcp_url"),
-        "client_id": _v("client_id"),
-        "access_token": cfg.access_token,
-        "refresh_token": cfg.refresh_token,
-        "token_expires_at": cfg.token_expires_at,
-        "mode": _v("mode"),
-        "inbound_wake_mode": _v("inbound_wake_mode"),
-        "wait_timeout_seconds": _v("wait_timeout_seconds"),
-        "auto_stop_checkin": _v("auto_stop_checkin"),
-        "gate_destructive_commands": _v("gate_destructive_commands"),
-        "live_activity_enabled": _v("live_activity_enabled"),
-        "activity_detail": _v("activity_detail"),
-        "tts_voice": _v("tts_voice"),
-        "tts_enabled": _v("tts_enabled"),
-        "host_bots": cfg.host_bots,
-        "approval_patterns": _v("approval_patterns"),
-    }
+    return copy.deepcopy(
+        {
+            "api_base_url": _v("api_base_url"),
+            "mcp_url": _v("mcp_url"),
+            "client_id": _v("client_id"),
+            "access_token": cfg.access_token,
+            "refresh_token": cfg.refresh_token,
+            "token_expires_at": cfg.token_expires_at,
+            "mode": _v("mode"),
+            "inbound_wake_mode": _v("inbound_wake_mode"),
+            "wait_timeout_seconds": _v("wait_timeout_seconds"),
+            "auto_stop_checkin": _v("auto_stop_checkin"),
+            "gate_destructive_commands": _v("gate_destructive_commands"),
+            "live_activity_enabled": _v("live_activity_enabled"),
+            "activity_detail": _v("activity_detail"),
+            "tts_voice": _v("tts_voice"),
+            "tts_enabled": _v("tts_enabled"),
+            "host_bots": cfg.host_bots,
+            "approval_patterns": _v("approval_patterns"),
+        }
+    )
+
+
+def _merge_into_disk(ours: dict[str, Any], base: dict[str, Any] | None, disk: dict[str, Any]) -> dict[str, Any]:
+    """Three-way merge: keep what is on disk except what THIS copy changed since ``base``.
+
+    Tokens move as one group (a refresh replaces all three). ``host_bots`` merges per host key,
+    so one host saving its bot never drops another host's.
+    """
+    if base is None or not disk:
+        return copy.deepcopy(ours)
+    out = copy.deepcopy(disk)
+    for key, value in ours.items():
+        if key in _TOKEN_FIELDS or key == "host_bots":
+            continue
+        if value != base.get(key) or key not in disk:
+            out[key] = copy.deepcopy(value)
+    if ours.get("access_token") != base.get("access_token") or "access_token" not in disk:
+        for key in _TOKEN_FIELDS:
+            out[key] = ours.get(key)
+    bots = dict(disk.get("host_bots") or {}) if isinstance(disk.get("host_bots"), dict) else {}
+    ours_bots: dict[str, Any] = ours.get("host_bots") or {}
+    base_bots: dict[str, Any] = base.get("host_bots") or {}
+    for key in set(ours_bots) | set(base_bots):
+        if ours_bots.get(key) == base_bots.get(key):
+            continue  # untouched here: whatever is on disk stands
+        if key in ours_bots:
+            bots[key] = copy.deepcopy(ours_bots[key])
+        else:
+            bots.pop(key, None)
+    out["host_bots"] = bots
+    return out
+
+
+def _adopt(cfg: BridgeConfig, merged: dict[str, Any]) -> None:
+    """Bring ``cfg`` up to date with what was just written, keeping its overlays on top."""
+    for key, value in merged.items():
+        if not hasattr(cfg, key):
+            continue
+        overlay = cfg._overlays.get(key)
+        if overlay is not None and getattr(cfg, key) == overlay[1]:
+            cfg._overlays[key] = (copy.deepcopy(value), overlay[1])
+        else:
+            setattr(cfg, key, copy.deepcopy(value))
+    cfg._baseline = copy.deepcopy(merged)
+
+
+def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
+    """Atomically persist user config with 0600 permissions (never writes to workspace).
+
+    Several bridge processes share this file (one MCP server per agent session, plus each
+    host's reply relay), each holding the copy it loaded. Under a lock, the file is re-read and
+    only this copy's own changes are applied, then ``cfg`` adopts the result.
+    """
+    path = config_path or default_config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _SAVE_THREAD_LOCK:
+        lock_file = path.with_name(path.name + ".lock")
+        fh = lock_file.open("a+")
+        try:
+            with contextlib.suppress(OSError):
+                os.chmod(lock_file, 0o600)
+            locked = True
+            try:
+                filelock.lock(fh)
+            except OSError:
+                locked = False  # no lock primitive: still merge, just without the guarantee
+            try:
+                disk: dict[str, Any] = {}
+                if path.is_file():
+                    try:
+                        loaded = json.loads(path.read_text(encoding="utf-8"))
+                        if isinstance(loaded, dict):
+                            disk = loaded
+                    except (OSError, json.JSONDecodeError):
+                        disk = {}
+                merged = _merge_into_disk(_user_payload(cfg), cfg._baseline, disk)
+                _write_config_file(path, merged)
+                _adopt(cfg, merged)
+            finally:
+                if locked:
+                    filelock.unlock(fh)
+        finally:
+            fh.close()
+    return path
+
+
+def _write_config_file(path: Path, payload: dict[str, Any]) -> None:
     encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
     fd, tmp_name = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=str(path.parent))
     try:
@@ -421,7 +522,6 @@ def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
         if os.path.exists(tmp_name):
             os.unlink(tmp_name)
         raise
-    return path
 
 
 def save_workspace_preferences(

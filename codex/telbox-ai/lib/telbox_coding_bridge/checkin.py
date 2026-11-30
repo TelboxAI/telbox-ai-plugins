@@ -15,6 +15,7 @@ from telbox_coding_bridge.config import (
     VALID_MODES,
     BridgeConfig,
     CheckinMode,
+    load_config,
     save_config,
 )
 from telbox_coding_bridge.mcp_client import RemoteMCPError, TelboxMCPClient
@@ -30,6 +31,16 @@ _REJECT_WORDS = frozenset({"reject", "rejected", "no", "n", "deny", "stop", "can
 
 
 RATE_LIMIT_WAIT_SECONDS = 15.0
+# A bot waiting for the owner's Allow is registered again at most this often.
+PENDING_RECHECK_SECONDS = 300.0
+
+
+def _recently_checked(cached: dict[str, Any]) -> bool:
+    try:
+        checked = float(cached.get("checked_at") or 0)
+    except (TypeError, ValueError):
+        return False
+    return 0 <= time.time() - checked < PENDING_RECHECK_SECONDS
 
 
 def _is_rate_limited(err: RemoteMCPError) -> bool:
@@ -209,7 +220,7 @@ class CheckinCoordinator:
     def ensure_bot(self) -> dict[str, Any]:
         """Register or refresh this host's named Telbox bot and its avatar."""
         key = self._cache_key()
-        cached = self.client.config.host_bots.get(key)
+        cached = self._saved_bot(key)
         current_sha = avatar_sha256_short(self.brand)
         if (
             isinstance(cached, dict)
@@ -220,6 +231,16 @@ class CheckinCoordinator:
             # Known active bot: no register round-trip per check-in. A revoked or deleted
             # bot surfaces on send (bot_revoked / bot_not_found), which drops this cache.
             return {"bot_id": str(cached["bot_id"]), "status": "active", "thread_id": str(cached.get("thread_id") or "")}
+        if (
+            isinstance(cached, dict)
+            and cached.get("bot_id")
+            and cached.get("status") == "pending"
+            and cached.get("avatar_sha") == current_sha
+            and _recently_checked(cached)
+        ):
+            # Waiting for the owner to allow it: registering again only asks the same question,
+            # so re-check at most every PENDING_RECHECK_SECONDS (each call spends rate limit).
+            return {"bot_id": str(cached["bot_id"]), "status": "pending", "thread_id": ""}
         img_payload = avatar_image_payload(self.brand)
         reg = self.client.call_tool(
             "register_bot",
@@ -251,6 +272,8 @@ class CheckinCoordinator:
             "thread_id": str(thread_id or ""),
             "avatar_sha": current_sha,
         }
+        if status != "active":
+            desired_cache["checked_at"] = str(int(time.time()))
         if cached != desired_cache:
             self.client.config.host_bots[key] = desired_cache
             try:
@@ -258,6 +281,21 @@ class CheckinCoordinator:
             except OSError:
                 pass
         return reg
+
+    def _saved_bot(self, key: str) -> Any:
+        """This host's saved bot, read from the file rather than this process's copy: another
+        process (the relay, another session) may have registered it since this one loaded."""
+        try:
+            fresh = load_config(self.client.config_path).host_bots.get(key)
+        except Exception:  # noqa: BLE001 - an unreadable file falls back to memory
+            fresh = None
+        if isinstance(fresh, dict) and fresh.get("bot_id"):
+            if self.client.config.host_bots.get(key) != fresh:
+                self.client.config.host_bots[key] = dict(fresh)
+                if self.client.config._baseline is not None:
+                    self.client.config._baseline.setdefault("host_bots", {})[key] = dict(fresh)
+            return fresh
+        return self.client.config.host_bots.get(key)
 
     def _read_now(self, bot_id: str, cursor: str | None) -> dict[str, Any]:
         """One immediate read. wait_for_bot_updates with timeout 0, not get_bot_updates:
