@@ -1,0 +1,28 @@
+{
+  "name": "telbox-ai",
+  "displayName": "Telbox AI",
+  "version": "0.1.0",
+  "description": "Connect Antigravity to Telbox AI for two-way mobile chat, voice notes, live progress status, walkie briefings, and phone approvals.",
+  "author": {
+    "name": "Telbox",
+    "url": "https://telbox.ai"
+  },
+  "homepage": "https://telbox.ai/integrations/coding-bridge/",
+  "repository": "https://github.com/TelboxAI/telbox-ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "telbox",
+    "mobile",
+    "phone",
+    "approvals",
+    "voice",
+    "notifications",
+    "remote"
+  ],
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Connect my Telbox AI account",
+    "Send a summary of this chat to my Telbox",
+    "Switch Telbox AI to walkie mode for this workspace"
+  ]
+}

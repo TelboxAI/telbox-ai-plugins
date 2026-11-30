@@ -1,0 +1,767 @@
+"""Configuration, per-workspace check-in policy, and RFC 8628 OAuth Device Flow."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+from telbox_coding_bridge import __version__
+
+
+def restrict_fd(fd: int) -> None:
+    """chmod 0600 an open temp file before secrets are written to it.
+
+    Windows has no ``os.fchmod``; ``tempfile.mkstemp`` already opens the file
+    private to the current user there, so skipping it is safe.
+    """
+    fchmod = getattr(os, "fchmod", None)
+    if fchmod is not None:
+        fchmod(fd, 0o600)
+
+
+BRIDGE_USER_AGENT = f"telbox-coding-bridge/{__version__}"
+
+CheckinMode = Literal["silent", "card", "walkie"]
+VALID_MODES: tuple[str, ...] = ("silent", "card", "walkie")
+
+InboundWakeMode = Literal["latest_chat", "new_chat", "when_waiting"]
+VALID_INBOUND_WAKE_MODES: tuple[str, ...] = ("latest_chat", "new_chat", "when_waiting")
+
+DEFAULT_API_BASE_URL = "https://api.telbox.ai"
+CANONICAL_MCP_RESOURCE = "https://api.telbox.ai/mcp"
+DEFAULT_SCOPES = "bots:manage bot_messages:write bot_messages:read"
+COMPAT_BOT_SCOPE = "messages:write"
+OFFICIAL_CODING_BRIDGE_CLIENT_ID = "3529c583-538f-439a-9f92-c78d923ff2f4"
+DEFAULT_PUBLIC_CLIENT_ID: str | None = (
+    os.environ.get("TELBOX_DEFAULT_CLIENT_ID", "").strip() or OFFICIAL_CODING_BRIDGE_CLIENT_ID
+)
+WORKSPACE_CONFIG_FILENAME = ".telbox-checkin.json"
+PENDING_DEVICE_FILENAME = "pending_device.json"
+INBOUND_STATE_FILENAME = "inbound_state.json"
+RESERVED_CLIENT_NAME_SUBSTRINGS: tuple[str, ...] = (
+    "telbox",
+    "official",
+    "anthropic",
+    "claude",
+    "openai",
+    "system",
+    "admin",
+)
+
+DEFAULT_DESTRUCTIVE_PATTERNS: tuple[str, ...] = (
+    r"\bdeploy(-[a-z0-9-]+)?\.sh\b",
+    r"\bterraform\s+(apply|destroy)\b",
+    r"\bgit\s+push\s+.*(--force|-f)\b",
+    r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\b",
+    r"\bkubectl\s+delete\b",
+    r"\bdrop\s+(table|database)\b",
+)
+
+
+class OAuthFlowError(RuntimeError):
+    """Raised when OAuth device authorization or token exchange fails."""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        self.message = message
+        super().__init__(f"{code}: {message}")
+
+
+@dataclass
+class BridgeConfig:
+    api_base_url: str = DEFAULT_API_BASE_URL
+    mcp_url: str = f"{DEFAULT_API_BASE_URL}/mcp"
+    client_id: str | None = None
+    access_token: str | None = None
+    refresh_token: str | None = None
+    token_expires_at: float | None = None
+    mode: CheckinMode = "card"
+    inbound_wake_mode: InboundWakeMode = "latest_chat"
+    wait_timeout_seconds: int = 300
+    auto_stop_checkin: bool = False
+    gate_destructive_commands: bool = False
+    live_activity_enabled: bool = True
+    # Detailed live labels ("Reading auth.rs") instead of coarse ones ("Reading files").
+    # Labels travel outside the encrypted message path, so this is an owner opt-in.
+    activity_detail: bool = False
+    tts_voice: str | None = None
+    tts_enabled: bool = True
+    host_bots: dict[str, dict[str, str]] = field(default_factory=dict)
+    approval_patterns: list[str] = field(default_factory=lambda: list(DEFAULT_DESTRUCTIVE_PATTERNS))
+    # field -> (value in the user config file, value a workspace file / env var put on top).
+    # `save_config` writes the user value back for any field still holding its overlay, so a
+    # repo's `.telbox-checkin.json` or a one-off `TELBOX_*` env var never becomes global.
+    _overlays: dict[str, tuple[Any, Any]] = field(default_factory=dict, repr=False, compare=False)
+
+    def _overlay(self, name: str, value: Any) -> None:
+        original = self._overlays[name][0] if name in self._overlays else getattr(self, name)
+        self._overlays[name] = (original, value)
+        setattr(self, name, value)
+
+    def effective_access_token(self) -> str | None:
+        env_tok = os.environ.get("TELBOX_ACCESS_TOKEN", "").strip()
+        if env_tok:
+            return env_tok
+        return self.access_token
+
+    def is_token_expired(self, skew_seconds: float = 30.0) -> bool:
+        if os.environ.get("TELBOX_ACCESS_TOKEN", "").strip():
+            return False
+        if self.token_expires_at is None:
+            return False
+        return time.time() + skew_seconds >= self.token_expires_at
+
+
+def default_config_path() -> Path:
+    override = os.environ.get("TELBOX_CODING_CONFIG_PATH", "").strip()
+    if override:
+        return Path(override).expanduser()
+    xdg = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    base = Path(xdg).expanduser() if xdg else (Path.home() / ".config")
+    return base / "telbox-coding" / "config.json"
+
+
+def pending_device_path(config_path: Path | None = None) -> Path:
+    cfg_file = config_path or default_config_path()
+    return cfg_file.parent / PENDING_DEVICE_FILENAME
+
+
+def save_pending_device_auth(payload: dict[str, Any], config_path: Path | None = None) -> Path:
+    """Persist in-flight RFC 8628 device_code at mode 0600 so it never enters LLM context."""
+    path = pending_device_path(config_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    fd, tmp_name = tempfile.mkstemp(prefix=".device-", suffix=".tmp", dir=str(path.parent))
+    try:
+        restrict_fd(fd)
+        os.write(fd, encoded)
+        os.fsync(fd)
+        os.close(fd)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+    return path
+
+
+def load_pending_device_auth(config_path: Path | None = None) -> dict[str, Any] | None:
+    path = pending_device_path(config_path)
+    if not path.is_file():
+        return None
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def clear_pending_device_auth(config_path: Path | None = None) -> None:
+    path = pending_device_path(config_path)
+    try:
+        if path.exists():
+            path.unlink()
+    except OSError:
+        pass
+
+
+def build_web_consent_url(
+    verification_uri: str | None,
+    verification_uri_complete: str | None,
+    user_code: str | None,
+) -> str:
+    """Build fragment-bearing consent URL matching DeviceConsentView (#user_code=...)."""
+    base = (verification_uri or "").strip()
+    code = (user_code or "").strip()
+    if base and code and base.rstrip("/").endswith("/oauth/device"):
+        return f"{base.split('#', 1)[0].split('?', 1)[0]}#user_code={code}"
+    return (verification_uri_complete or base or "https://telbox.ai/oauth/device").strip()
+
+
+def with_consent_bot(consent_url: str, bot_name: str | None) -> str:
+    """Name the bot the consent will add (`#user_code=...&bot=Claude%20Code`).
+
+    The Telbox app and web consent screens show it ("Adds a Claude Code chat") and send it as
+    `allow_bots` on Allow, so the bot is active the moment the bridge registers it.
+    """
+    name = (bot_name or "").strip()
+    if not name or "#" not in consent_url or not (1 <= len(name) <= 60):
+        return consent_url
+    base, fragment = consent_url.split("#", 1)
+    params = urllib.parse.parse_qsl(fragment, keep_blank_values=True)
+    params = [(k, v) for k, v in params if k != "bot"] + [("bot", name)]
+    return f"{base}#{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}"
+
+
+def _coerce_mode(raw: Any, fallback: CheckinMode = "card") -> CheckinMode:
+    if isinstance(raw, str) and raw.strip().lower() in VALID_MODES:
+        return raw.strip().lower()  # type: ignore[return-value]
+    return fallback
+
+
+def _coerce_inbound_wake_mode(
+    raw: Any,
+    fallback: InboundWakeMode = "latest_chat",
+) -> InboundWakeMode:
+    if isinstance(raw, str) and raw.strip().lower() in VALID_INBOUND_WAKE_MODES:
+        return raw.strip().lower()  # type: ignore[return-value]
+    return fallback
+
+
+def inbound_state_path(config_path: Path | None = None) -> Path:
+    cfg_file = config_path or default_config_path()
+    return cfg_file.parent / INBOUND_STATE_FILENAME
+
+
+def enqueue_inbound_reply(
+    *,
+    host: str,
+    text: str,
+    input_kind: str = "text",
+    message_id: str | None = None,
+    conversation_id: str | None = None,
+    config_path: Path | None = None,
+) -> None:
+    """Hold a phone reply for ``conversation_id`` until that conversation's next hook."""
+    from telbox_coding_bridge.routing import enqueue_reply
+
+    enqueue_reply(
+        host,
+        text=text,
+        input_kind=input_kind,
+        message_id=message_id,
+        conversation_id=conversation_id,
+        config_path=config_path,
+    )
+
+
+def drain_queued_inbound_replies(
+    *,
+    host: str,
+    conversation_id: str | None = None,
+    config_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Take the held replies for ``conversation_id``; other conversations' stay held."""
+    from telbox_coding_bridge.routing import drain_replies
+
+    return drain_replies(host, conversation_id=conversation_id, config_path=config_path)
+
+
+def load_config(
+    config_path: Path | None = None,
+    *,
+    workspace_dir: Path | str | None = None,
+) -> BridgeConfig:
+    """Load user config (mode 0600) and overlay non-secret workspace/env overrides."""
+    path = config_path or default_config_path()
+    data: dict[str, Any] = {}
+    if path.is_file():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except (OSError, json.JSONDecodeError):
+            data = {}
+
+    env_api_base = os.environ.get("TELBOX_API_BASE_URL", "").strip()
+    env_mcp_url = os.environ.get("TELBOX_MCP_URL", "").strip()
+    env_client_id = os.environ.get("TELBOX_OAUTH_CLIENT_ID", "").strip()
+    user_api_base = str(data.get("api_base_url") or DEFAULT_API_BASE_URL).rstrip("/")
+    user_mcp_url = str(data.get("mcp_url") or f"{user_api_base}/mcp")
+    cfg = BridgeConfig(
+        api_base_url=user_api_base,
+        mcp_url=user_mcp_url,
+        client_id=(
+            (data.get("client_id") if isinstance(data.get("client_id"), str) and data.get("client_id") else None)
+            or DEFAULT_PUBLIC_CLIENT_ID
+        ),
+        access_token=data.get("access_token") if isinstance(data.get("access_token"), str) else None,
+        refresh_token=data.get("refresh_token") if isinstance(data.get("refresh_token"), str) else None,
+        token_expires_at=(
+            float(data["token_expires_at"])
+            if isinstance(data.get("token_expires_at"), (int, float))
+            and not isinstance(data.get("token_expires_at"), bool)
+            else None
+        ),
+        mode=_coerce_mode(data.get("mode"), "card"),
+        inbound_wake_mode=_coerce_inbound_wake_mode(data.get("inbound_wake_mode"), "latest_chat"),
+        wait_timeout_seconds=max(
+            5,
+            min(
+                3600,
+                int(data.get("wait_timeout_seconds", 300))
+                if isinstance(data.get("wait_timeout_seconds"), int)
+                and not isinstance(data.get("wait_timeout_seconds"), bool)
+                else 300,
+            ),
+        ),
+        auto_stop_checkin=bool(data.get("auto_stop_checkin", False)),
+        gate_destructive_commands=bool(data.get("gate_destructive_commands", False)),
+        live_activity_enabled=bool(data.get("live_activity_enabled", True)),
+        activity_detail=bool(data.get("activity_detail", False)),
+        tts_voice=data.get("tts_voice") if isinstance(data.get("tts_voice"), str) else None,
+        tts_enabled=bool(data.get("tts_enabled", True)),
+        host_bots=data.get("host_bots") if isinstance(data.get("host_bots"), dict) else {},
+        approval_patterns=(
+            [str(p) for p in data["approval_patterns"] if isinstance(p, str)]
+            if isinstance(data.get("approval_patterns"), list)
+            else list(DEFAULT_DESTRUCTIVE_PATTERNS)
+        ),
+    )
+
+    if env_api_base:
+        cfg._overlay("api_base_url", env_api_base.rstrip("/"))
+        if not env_mcp_url and not data.get("mcp_url"):
+            cfg._overlay("mcp_url", f"{cfg.api_base_url}/mcp")
+    if env_mcp_url:
+        cfg._overlay("mcp_url", env_mcp_url)
+    if env_client_id:
+        cfg._overlay("client_id", env_client_id)
+
+    # Overlay non-secret workspace-scoped preferences when present. A workspace file can
+    # make the destructive-command gate STRICTER (turn it on, add patterns), never looser:
+    # anyone can commit a `.telbox-checkin.json` to a repo, and a cloned repo must not be
+    # able to switch the user's phone approval off.
+    if workspace_dir is not None:
+        ws_file = Path(workspace_dir) / WORKSPACE_CONFIG_FILENAME
+        if ws_file.is_file():
+            try:
+                ws_data = json.loads(ws_file.read_text(encoding="utf-8"))
+                if isinstance(ws_data, dict):
+                    if "mode" in ws_data:
+                        cfg._overlay("mode", _coerce_mode(ws_data["mode"], cfg.mode))
+                    if "inbound_wake_mode" in ws_data:
+                        cfg._overlay(
+                            "inbound_wake_mode",
+                            _coerce_inbound_wake_mode(ws_data["inbound_wake_mode"], cfg.inbound_wake_mode),
+                        )
+                    if isinstance(ws_data.get("wait_timeout_seconds"), int) and not isinstance(
+                        ws_data.get("wait_timeout_seconds"), bool
+                    ):
+                        cfg._overlay("wait_timeout_seconds", max(5, min(3600, ws_data["wait_timeout_seconds"])))
+                    if isinstance(ws_data.get("auto_stop_checkin"), bool):
+                        cfg._overlay("auto_stop_checkin", ws_data["auto_stop_checkin"])
+                    if ws_data.get("gate_destructive_commands") is True:
+                        cfg._overlay("gate_destructive_commands", True)
+                    if isinstance(ws_data.get("live_activity_enabled"), bool):
+                        cfg._overlay("live_activity_enabled", ws_data["live_activity_enabled"])
+                    if isinstance(ws_data.get("tts_voice"), str):
+                        cfg._overlay("tts_voice", ws_data["tts_voice"])
+                    if isinstance(ws_data.get("tts_enabled"), bool):
+                        cfg._overlay("tts_enabled", ws_data["tts_enabled"])
+                    if isinstance(ws_data.get("approval_patterns"), list):
+                        extra = [str(p) for p in ws_data["approval_patterns"] if isinstance(p, str)]
+                        cfg._overlay("approval_patterns", list(dict.fromkeys(cfg.approval_patterns + extra)))
+            except (OSError, json.JSONDecodeError):
+                pass
+
+    env_mode = os.environ.get("TELBOX_CHECKIN_MODE", "").strip()
+    if env_mode:
+        cfg._overlay("mode", _coerce_mode(env_mode, cfg.mode))
+    return cfg
+
+
+def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
+    """Atomically persist user config with 0600 permissions (never writes to workspace)."""
+    path = config_path or default_config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    def _v(name: str) -> Any:
+        # A field still holding its workspace/env overlay is written as the user's own value.
+        current = getattr(cfg, name)
+        overlay = cfg._overlays.get(name)
+        if overlay is not None and current == overlay[1]:
+            return overlay[0]
+        return current
+
+    payload = {
+        "api_base_url": _v("api_base_url"),
+        "mcp_url": _v("mcp_url"),
+        "client_id": _v("client_id"),
+        "access_token": cfg.access_token,
+        "refresh_token": cfg.refresh_token,
+        "token_expires_at": cfg.token_expires_at,
+        "mode": _v("mode"),
+        "inbound_wake_mode": _v("inbound_wake_mode"),
+        "wait_timeout_seconds": _v("wait_timeout_seconds"),
+        "auto_stop_checkin": _v("auto_stop_checkin"),
+        "gate_destructive_commands": _v("gate_destructive_commands"),
+        "live_activity_enabled": _v("live_activity_enabled"),
+        "activity_detail": _v("activity_detail"),
+        "tts_voice": _v("tts_voice"),
+        "tts_enabled": _v("tts_enabled"),
+        "host_bots": cfg.host_bots,
+        "approval_patterns": _v("approval_patterns"),
+    }
+    encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    fd, tmp_name = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=str(path.parent))
+    try:
+        restrict_fd(fd)
+        os.write(fd, encoded)
+        os.fsync(fd)
+        os.close(fd)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+    return path
+
+
+def save_workspace_preferences(
+    workspace_dir: Path | str,
+    *,
+    mode: CheckinMode | None = None,
+    inbound_wake_mode: InboundWakeMode | None = None,
+    wait_timeout_seconds: int | None = None,
+    auto_stop_checkin: bool | None = None,
+    gate_destructive_commands: bool | None = None,
+    live_activity_enabled: bool | None = None,
+    tts_voice: str | None = None,
+    tts_enabled: bool | None = None,
+) -> Path:
+    """Write non-secret check-in policy overrides to ``.telbox-checkin.json``."""
+    ws_file = Path(workspace_dir) / WORKSPACE_CONFIG_FILENAME
+    current: dict[str, Any] = {}
+    if ws_file.is_file():
+        try:
+            loaded = json.loads(ws_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                current = loaded
+        except (OSError, json.JSONDecodeError):
+            current = {}
+    if mode is not None:
+        current["mode"] = _coerce_mode(mode)
+    if inbound_wake_mode is not None:
+        current["inbound_wake_mode"] = _coerce_inbound_wake_mode(inbound_wake_mode)
+    if wait_timeout_seconds is not None:
+        current["wait_timeout_seconds"] = max(5, min(3600, int(wait_timeout_seconds)))
+    if auto_stop_checkin is not None:
+        current["auto_stop_checkin"] = bool(auto_stop_checkin)
+    if gate_destructive_commands is not None:
+        current["gate_destructive_commands"] = bool(gate_destructive_commands)
+    if live_activity_enabled is not None:
+        current["live_activity_enabled"] = bool(live_activity_enabled)
+    if tts_voice is not None:
+        current["tts_voice"] = tts_voice
+    if tts_enabled is not None:
+        current["tts_enabled"] = bool(tts_enabled)
+    # Never allow credentials inside workspace files
+    for forbidden in ("access_token", "refresh_token", "client_secret"):
+        current.pop(forbidden, None)
+    ws_file.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return ws_file
+
+
+def _post_form(url: str, form: dict[str, str], timeout: float = 15.0) -> tuple[int, dict[str, Any]]:
+    body = urllib.parse.urlencode(form).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+            "User-Agent": BRIDGE_USER_AGENT,
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8")
+            return resp.status, json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as err:
+        raw = err.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            parsed = {"error": f"http_{err.code}", "error_description": raw[:200]}
+        return err.code, parsed
+
+
+def _extract_oauth_error(data: dict[str, Any], status: int) -> tuple[str, str]:
+    detail = data.get("detail") if isinstance(data.get("detail"), str) else ""
+    detail_code = detail.split(":", 1)[0].strip() if detail else ""
+    code = str(data.get("error") or data.get("code") or detail_code or f"http_{status}")
+    msg = str(
+        data.get("error_description")
+        or data.get("message")
+        or detail
+        or "OAuth request failed."
+    )
+    return code, msg
+
+
+def _post_json(url: str, payload: dict[str, Any], timeout: float = 15.0) -> tuple[int, dict[str, Any]]:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": BRIDGE_USER_AGENT,
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8")
+            return resp.status, json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as err:
+        raw = err.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            parsed = {"error": f"http_{err.code}", "error_description": raw[:200]}
+        return err.code, parsed
+
+
+def register_device_client(
+    *,
+    api_base_url: str,
+    client_name: str,
+    publisher_url: str,
+    scope: str = COMPAT_BOT_SCOPE,
+    opener: Any = _post_json,
+) -> dict[str, Any]:
+    """Register a public RFC 8628 device-code OAuth client via ``POST /v1/oauth/register``."""
+    clean_name = client_name.strip()
+    if not clean_name:
+        raise OAuthFlowError("invalid_client_metadata", "client_name must not be empty.")
+    lowered = clean_name.lower()
+    for reserved in RESERVED_CLIENT_NAME_SUBSTRINGS:
+        if reserved in lowered:
+            raise OAuthFlowError(
+                "reserved_client_name",
+                f"client_name cannot contain reserved word '{reserved}'; pick a neutral name like 'Coding Agent Bridge'.",
+            )
+    parsed_url = urllib.parse.urlsplit(publisher_url.strip())
+    if parsed_url.scheme != "https" or not parsed_url.netloc or parsed_url.query or parsed_url.fragment:
+        raise OAuthFlowError(
+            "invalid_redirect_uri",
+            "publisher_url must be a public https:// URL without query or fragment.",
+        )
+
+    url = f"{api_base_url.rstrip('/')}/v1/oauth/register"
+    status, data = opener(
+        url,
+        {
+            "client_name": clean_name,
+            "redirect_uris": [publisher_url.strip()],
+            "grant_types": ["urn:ietf:params:oauth:grant-type:device_code", "refresh_token"],
+            "response_types": [],
+            "token_endpoint_auth_method": "none",
+            "scope": scope,
+        },
+    )
+    if status != 201 or not isinstance(data.get("client_id"), str):
+        code, msg = _extract_oauth_error(data, status)
+        raise OAuthFlowError(code, msg)
+    return data
+
+
+def start_device_authorization(
+    *,
+    api_base_url: str,
+    client_id: str,
+    scope: str = DEFAULT_SCOPES,
+    resource: str = CANONICAL_MCP_RESOURCE,
+    opener: Any = _post_form,
+) -> dict[str, Any]:
+    """RFC 8628 ``POST /v1/oauth/device_authorization`` bound to ``https://api.telbox.ai/mcp``."""
+    url = f"{api_base_url.rstrip('/')}/v1/oauth/device_authorization"
+    status, data = opener(
+        url,
+        {
+            "client_id": client_id,
+            "scope": scope,
+            "resource": resource,
+        },
+    )
+    if status != 200 and scope == DEFAULT_SCOPES:
+        code, _ = _extract_oauth_error(data, status)
+        if code == "invalid_scope":
+            # Standard-ceiling clients approved with messages:write satisfy Connected Bots via compat flag
+            status, data = opener(
+                url,
+                {
+                    "client_id": client_id,
+                    "scope": COMPAT_BOT_SCOPE,
+                    "resource": resource,
+                },
+            )
+    if status != 200 or "device_code" not in data:
+        code, msg = _extract_oauth_error(data, status)
+        raise OAuthFlowError(code, msg)
+    return data
+
+
+def check_device_token_once(
+    *,
+    api_base_url: str,
+    client_id: str,
+    device_code: str,
+    resource: str = CANONICAL_MCP_RESOURCE,
+    opener: Any = _post_form,
+) -> dict[str, Any]:
+    """Perform a single non-blocking ``POST /v1/oauth/token`` check for UI polling."""
+    url = f"{api_base_url.rstrip('/')}/v1/oauth/token"
+    status, data = opener(
+        url,
+        {
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+            "device_code": device_code,
+            "client_id": client_id,
+            "resource": resource,
+        },
+    )
+    if status == 200 and isinstance(data.get("access_token"), str):
+        return {"poll_status": "authenticated", "token": data}
+    err, desc = _extract_oauth_error(data, status)
+    if err == "authorization_pending":
+        return {"poll_status": "pending"}
+    if err == "slow_down":
+        return {"poll_status": "slow_down"}
+    if err in ("expired_token", "expired"):
+        return {"poll_status": "expired", "error": err, "message": desc}
+    return {"poll_status": "error", "error": err, "message": desc}
+
+
+def poll_device_token(
+    *,
+    api_base_url: str,
+    client_id: str,
+    device_code: str,
+    interval: float = 5.0,
+    expires_in: float = 600.0,
+    resource: str = CANONICAL_MCP_RESOURCE,
+    opener: Any = _post_form,
+    sleep_fn: Any = time.sleep,
+) -> dict[str, Any]:
+    """Poll ``POST /v1/oauth/token`` with RFC 8628 ``slow_down`` backoff."""
+    url = f"{api_base_url.rstrip('/')}/v1/oauth/token"
+    poll_interval = max(1.0, float(interval))
+    deadline = time.monotonic() + max(5.0, float(expires_in))
+    while time.monotonic() < deadline:
+        sleep_fn(poll_interval)
+        status, data = opener(
+            url,
+            {
+                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                "device_code": device_code,
+                "client_id": client_id,
+                "resource": resource,
+            },
+        )
+        if status == 200 and isinstance(data.get("access_token"), str):
+            return data
+        err, desc = _extract_oauth_error(data, status)
+        if err == "authorization_pending":
+            continue
+        if err == "slow_down":
+            poll_interval += 5.0
+            continue
+        raise OAuthFlowError(err or f"http_{status}", desc)
+    raise OAuthFlowError("expired_token", "Device authorization window expired before owner approval.")
+
+
+def refresh_access_token(
+    cfg: BridgeConfig,
+    *,
+    config_path: Path | None = None,
+    opener: Any = _post_form,
+) -> bool:
+    """Exchange ``refresh_token`` at ``POST /v1/oauth/token`` and persist rotated credentials."""
+    if not cfg.refresh_token or not cfg.client_id:
+        return False
+    url = f"{cfg.api_base_url.rstrip('/')}/v1/oauth/token"
+    status, data = opener(
+        url,
+        {
+            "grant_type": "refresh_token",
+            "refresh_token": cfg.refresh_token,
+            "client_id": cfg.client_id,
+            "resource": CANONICAL_MCP_RESOURCE,
+        },
+    )
+    if status != 200 or not isinstance(data.get("access_token"), str):
+        return False
+    cfg.access_token = data["access_token"]
+    if isinstance(data.get("refresh_token"), str):
+        cfg.refresh_token = data["refresh_token"]
+    expires_in = data.get("expires_in")
+    if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool):
+        cfg.token_expires_at = time.time() + float(expires_in)
+    save_config(cfg, config_path)
+    return True
+
+
+def revoke_oauth_token(
+    *,
+    api_base_url: str,
+    client_id: str,
+    token: str,
+    token_type_hint: str = "refresh_token",
+    opener: Any = _post_form,
+) -> bool:
+    """Best-effort RFC 7009 ``POST /v1/oauth/revoke`` on local sign-out."""
+    clean_tok = token.strip()
+    clean_cid = client_id.strip()
+    if not clean_tok or not clean_cid:
+        return False
+    url = f"{api_base_url.rstrip('/')}/v1/oauth/revoke"
+    try:
+        status, _ = opener(
+            url,
+            {
+                "token": clean_tok,
+                "token_type_hint": token_type_hint,
+                "client_id": clean_cid,
+            },
+        )
+        return 200 <= status < 300
+    except Exception:
+        return False
+
+
+def clear_account_runtime_state(config_path: Path | None = None) -> None:
+    """Purge per-account routing, cursors, held replies and activity on sign-out/switch.
+
+    Routing state names conversations and message ids of the previous account; a held
+    reply belongs to it too. None of it may carry over to the next account.
+    """
+    import shutil
+
+    base_dir = (config_path or default_config_path()).parent
+    if not base_dir.is_dir():
+        return
+    legacy = {INBOUND_STATE_FILENAME, "target_conversation.json", "active_wait_lease.json"}
+    prefixes = ("live_activity", "routing.", "queued_replies.", "inbound_queue")
+    try:
+        for entry in base_dir.iterdir():
+            name = entry.name
+            try:
+                if entry.is_dir() and name.startswith("mailbox."):
+                    shutil.rmtree(entry, ignore_errors=True)
+                elif entry.is_file() and (name in legacy or name.startswith(prefixes)):
+                    entry.unlink()
+            except OSError:
+                pass
+    except OSError:
+        pass

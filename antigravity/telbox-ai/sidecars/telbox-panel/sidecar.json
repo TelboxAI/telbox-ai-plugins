@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["../../bin/launch.mjs", "sidecar", "--host", "antigravity"],
+  "env": {
+    "TELBOX_HOST_KIND": "antigravity"
+  },
+  "restart_policy": "always",
+  "display_name": "Telbox AI",
+  "description": "Connect Telbox AI via QR scan and configure Silent, Card, or Walkie updates.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Telbox AI",
+    "views": [
+      {
+        "title": "Telbox AI",
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE"
+      }
+    ]
+  }
+}

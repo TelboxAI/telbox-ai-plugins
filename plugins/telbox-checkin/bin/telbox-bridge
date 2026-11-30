@@ -1,0 +1,24 @@
+#!/usr/bin/env sh
+# Portable launcher for Claude Code plugin hooks and MCP stdio server.
+set -eu
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ -n "${TELBOX_CODING_BRIDGE_ROOT:-}" ] && [ -d "${TELBOX_CODING_BRIDGE_ROOT}/telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="${TELBOX_CODING_BRIDGE_ROOT}"
+elif [ -d "${SCRIPT_DIR}/../lib/telbox_coding_bridge" ]; then
+  # Marketplace package: the bridge is vendored next to bin/.
+  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../lib" && pwd)"
+elif [ -d "${SCRIPT_DIR}/../../../telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../.." && pwd)"
+elif [ -d "${SCRIPT_DIR}/../../../../telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../../.." && pwd)"
+else
+  BRIDGE_ROOT=""
+fi
+
+if [ -n "${BRIDGE_ROOT}" ]; then
+  PYTHONPATH="${BRIDGE_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+  export PYTHONPATH
+fi
+
+exec "${PYTHON_BIN:-python3}" -m telbox_coding_bridge "$@"

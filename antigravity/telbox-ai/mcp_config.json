@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "telbox-ai": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/bin/launch.mjs", "mcp", "--host", "antigravity"],
+      "env": {
+        "TELBOX_HOST_KIND": "antigravity"
+      }
+    }
+  }
+}

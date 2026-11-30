@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "telbox-checkin": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/telbox-bridge",
+      "args": ["mcp", "--host", "claude"],
+      "env": {
+        "TELBOX_HOST_KIND": "claude"
+      }
+    }
+  }
+}

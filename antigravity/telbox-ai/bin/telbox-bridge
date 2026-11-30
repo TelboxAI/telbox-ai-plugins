@@ -1,0 +1,30 @@
+#!/usr/bin/env sh
+# Portable shell launcher locating bundled lib/telbox_coding_bridge or monorepo source.
+set -eu
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ -n "${TELBOX_CODING_BRIDGE_ROOT:-}" ] && [ -d "${TELBOX_CODING_BRIDGE_ROOT}/telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="${TELBOX_CODING_BRIDGE_ROOT}"
+elif [ -d "${SCRIPT_DIR}/../lib/telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../lib" && pwd)"
+elif [ -d "${SCRIPT_DIR}/../../../../telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../../.." && pwd)"
+elif [ -d "${SCRIPT_DIR}/../../../telbox_coding_bridge" ]; then
+  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../.." && pwd)"
+else
+  BRIDGE_ROOT=""
+fi
+
+if [ -n "${BRIDGE_ROOT}" ]; then
+  PYTHONPATH="${BRIDGE_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+  export PYTHONPATH
+fi
+
+for candidate in "${PYTHON_BIN:-}" python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 python; do
+  if [ -n "${candidate}" ] && command -v "${candidate}" >/dev/null 2>&1; then
+    exec "${candidate}" -m telbox_coding_bridge "$@"
+  fi
+done
+
+echo "Telbox AI requires Python 3.10+." >&2
+exit 1
