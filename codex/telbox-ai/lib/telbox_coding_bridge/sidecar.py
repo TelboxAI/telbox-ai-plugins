@@ -576,6 +576,7 @@ def handle_owner_message(
     try:
         route = routing.route_inbound(host_kind, message, config_path=config_path)
         conv, route_kind, route_reason = route.conversation_id, route.kind, route.reason
+        routing.mark_engaged(host_kind, conv, config_path=config_path)
         to_waiter = (
             route.kind == "waiter"
             and route.waiter_id is not None

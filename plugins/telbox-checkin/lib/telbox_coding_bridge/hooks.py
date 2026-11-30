@@ -287,6 +287,10 @@ def handle_hook_event(
                 host,
                 "High-impact command matched Telbox gate, and Telbox is not signed in yet; confirm locally.",
             )
+        if conv is not None and not routing.is_engaged(host, conv, config_path=config_path):
+            # Not a session the owner is driving from the phone: ask here, never page the phone
+            # for every session on the machine. Still never an automatic allow.
+            return _ask_pre_tool(host, "High-impact command matched the Telbox gate; confirm locally.")
         try:
             res = _make_coord().request_approval(
                 action_summary="High-impact shell command requested by coding agent",
@@ -317,6 +321,11 @@ def handle_hook_event(
         _activity("idle")
         if not cfg.auto_stop_checkin or not cfg.effective_access_token():
             return _finish_stop(host)
+        # Only a conversation the owner is driving from the phone reports its turns. Every
+        # other session on the machine stays quiet (2026-11-30: each turn of every session
+        # was being posted, which buried the messages the owner asked for).
+        if conv is not None and not routing.is_engaged(host, conv, config_path=config_path):
+            return _finish_stop(host)
 
         # Antigravity: skip non-normal stops (user cancel, error, token limit) and turns a
         # Stop hook already continued, so a check-in can never loop.
@@ -330,8 +339,8 @@ def handle_hook_event(
             return _finish_stop(host)
 
         last_prompt = str(
-            payload.get("lastUserInput")
-            or payload.get("last_assistant_message")
+            payload.get("last_assistant_message")
+            or payload.get("lastUserInput")
             or "Completed the current turn."
         ).strip()
         expect_reply = cfg.mode != "silent"
@@ -339,13 +348,14 @@ def handle_hook_event(
             res = _make_coord().checkin(
                 wait_timeout_seconds=min(_HOOK_WAIT_SECONDS, cfg.wait_timeout_seconds),
                 milestone="Turn complete",
-                summary=f"Finished work on: {last_prompt[:220]}",
+                summary=last_prompt[:1500],
                 question=(
                     "Reply with next instructions (or 'done' to finish)."
                     if expect_reply
                     else None
                 ),
                 expect_reply=expect_reply,
+                automatic=True,
             )
         except Exception:
             return _finish_stop(host)

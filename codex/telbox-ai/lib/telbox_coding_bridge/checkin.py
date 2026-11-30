@@ -196,6 +196,7 @@ class CheckinCoordinator:
         self._conversation_id = routing.clean_id(conversation_id)
         self._conversation_resolved = self._conversation_id is not None
         self.call_fingerprint = call_fingerprint
+        self._posting_automatically = False
 
     @property
     def conversation_id(self) -> str | None:
@@ -348,6 +349,7 @@ class CheckinCoordinator:
             conversation_id=self.conversation_id,
             fingerprint=self.call_fingerprint,
             config_path=self.client.config_path,
+            engaged=not self._posting_automatically,
         )
         if waiter_id:
             routing.attach_waiter_message(self.brand.key, waiter_id, mid, config_path=self.client.config_path)
@@ -471,8 +473,14 @@ class CheckinCoordinator:
         expect_reply: bool = False,
         wait_timeout_seconds: int | None = None,
         reaction_emoji: str | None = None,
+        automatic: bool = False,
     ) -> dict[str, Any]:
-        """Send a milestone check-in (`silent`, `card`, or `walkie`) and optionally await direction."""
+        """Send a milestone check-in (`silent`, `card`, or `walkie`) and optionally await direction.
+
+        ``automatic``: posted by a hook, not chosen by the agent; it does not mark the
+        conversation as one the owner is using from the phone.
+        """
+        self._posting_automatically = automatic
         cfg = self.client.config
         effective_mode: CheckinMode = (
             mode if mode in VALID_MODES else cfg.mode  # type: ignore[assignment]

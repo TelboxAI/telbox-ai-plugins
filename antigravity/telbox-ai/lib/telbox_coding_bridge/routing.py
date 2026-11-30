@@ -43,6 +43,9 @@ OUTBOUND_KEEP = 200
 SEEN_KEEP = 500
 QUEUE_KEEP = 50
 HINT_TTL_SECONDS = 120.0
+# A conversation the owner is driving from the phone (a reply reached it, or its agent chose to
+# message them) gets automatic end-of-turn posts for this long; every other session stays quiet.
+ENGAGED_TTL_SECONDS = 2 * 3600.0
 WAITER_GRACE_SECONDS = 30.0
 
 _THREAD_LOCK = threading.Lock()
@@ -94,7 +97,10 @@ def _locked(path: Path) -> Iterator[None]:
 
 
 def _empty_state() -> dict[str, Any]:
-    return {"outbound": [], "hints": {}, "waiters": {}, "seen": [], "queue": [], "last_conversation": None}
+    return {
+        "outbound": [], "hints": {}, "waiters": {}, "seen": [], "queue": [], "last_conversation": None,
+        "engaged": {},
+    }
 
 
 def _read_state(path: Path) -> dict[str, Any]:
@@ -258,8 +264,13 @@ def record_outbound(
     fingerprint: str | None = None,
     config_path: Path | None = None,
     now: float | None = None,
+    engaged: bool = True,
 ) -> None:
-    """Remember that ``message_id`` was posted on behalf of ``conversation_id``."""
+    """Remember that ``message_id`` was posted on behalf of ``conversation_id``.
+
+    ``engaged``: the agent chose to message the owner, so the conversation counts as one the
+    owner is using from the phone. Automatic end-of-turn posts pass False.
+    """
     mid = clean_id(message_id)
     if not mid:
         return
@@ -276,8 +287,42 @@ def record_outbound(
         state["outbound"] = outbound[-OUTBOUND_KEEP:]
         if conv:
             state["last_conversation"] = conv
+            if engaged:
+                _stamp_engaged(state, conv, ts)
 
     _update(host, config_path, apply)
+
+
+def _stamp_engaged(state: dict[str, Any], conv: str, ts: float) -> None:
+    engaged = {
+        k: v for k, v in state["engaged"].items()
+        if isinstance(v, (int, float)) and ts - float(v) < ENGAGED_TTL_SECONDS
+    }
+    engaged[conv] = ts
+    state["engaged"] = engaged
+
+
+def mark_engaged(
+    host: str, conversation_id: str | None, *, config_path: Path | None = None, now: float | None = None
+) -> None:
+    """The owner is using ``conversation_id`` from the phone (a reply was routed to it)."""
+    conv = clean_id(conversation_id)
+    if conv is None:
+        return
+    ts = time.time() if now is None else now
+    _update(host, config_path, lambda state: _stamp_engaged(state, conv, ts))
+
+
+def is_engaged(
+    host: str, conversation_id: str | None, *, config_path: Path | None = None, now: float | None = None
+) -> bool:
+    """Whether the owner used ``conversation_id`` from the phone within ENGAGED_TTL_SECONDS."""
+    conv = clean_id(conversation_id)
+    if conv is None:
+        return False
+    stamp = _read(host, config_path)["engaged"].get(conv)
+    ts = time.time() if now is None else now
+    return isinstance(stamp, (int, float)) and 0 <= ts - float(stamp) < ENGAGED_TTL_SECONDS
 
 
 def conversation_for_fingerprint(
