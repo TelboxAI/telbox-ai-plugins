@@ -28,6 +28,8 @@ from telbox_coding_bridge.activity import (
     load_live_activity,
     record_live_activity,
 )
+from telbox_coding_bridge.activity import _is_live as _activity_is_live
+from telbox_coding_bridge.activity import _read_activity_state, live_activity_path
 from telbox_coding_bridge.checkin import CheckinCoordinator
 from telbox_coding_bridge import routing
 from telbox_coding_bridge.config import (
@@ -298,6 +300,15 @@ def _spawn_detached_cli(argv: list[str], cwd: Path | None = None, spawner: Any =
         return False
 
 
+def conversation_is_working(host: str, conversation_id: str | None, config_path: Path | None) -> bool:
+    """Whether the host's hooks report ``conversation_id`` mid-turn (active and fresh)."""
+    if not conversation_id:
+        return False
+    state = _read_activity_state(live_activity_path(config_path, host=host))
+    rec = state["conversations"].get(conversation_id)
+    return isinstance(rec, dict) and _activity_is_live(rec, time.time())
+
+
 def deliver_to_claude(
     *,
     text: str,
@@ -310,10 +321,25 @@ def deliver_to_claude(
     spawner: Any = subprocess.Popen,
     **_unused: Any,
 ) -> dict[str, Any]:
-    """Wake Claude Code with ``claude --resume <session> -p``, or hold for that session's Stop hook."""
+    """Wake Claude Code with ``claude --resume <session> -p``, or hold for that session's Stop hook.
+
+    A session that is working right now gets the reply from its own Stop hook when the turn
+    ends (as Antigravity's running conversation does), never from a second, headless
+    ``--resume`` of the same session that the open window never shows.
+    """
     clean = text.strip()
     if not clean:
         return {"delivered": False, "reason": "empty_message"}
+    if conversation_is_working("claude", conversation_id, config_path):
+        return _queue_for(
+            "claude",
+            text=clean,
+            input_kind=input_kind,
+            message_id=message_id,
+            conversation_id=conversation_id,
+            config_path=config_path,
+            reason="conversation_busy",
+        )
     exe = claude_exe or _find_cli_binary(
         "TELBOX_CLAUDE_EXE",
         "claude",
@@ -624,7 +650,9 @@ def _acknowledge(
         arrival_rx, completion_rx = classify_inbound_reaction(text, input_kind=kind)
         coord.ack_messages(bot_id, [mid], status="read")
         coord.react_message(bot_id, mid, emoji=arrival_rx)
-        if outcome.get("target") == "hook_queue":
+        if outcome.get("reason") == "conversation_busy":
+            line = f"📥 {coord.bot_name} is working · it reads your note when this step ends"
+        elif outcome.get("target") == "hook_queue":
             line = f"📥 Held for {coord.bot_name} · delivered when that chat runs next"
         elif outcome.get("target") == "waiter":
             line = "✦ Processing your reply..."
