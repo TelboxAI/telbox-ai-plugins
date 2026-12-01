@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "telbox": {
+      "type": "http",
+      "url": "https://api.telbox.ai/mcp",
+      "oauth": {
+        "clientId": "REPLACE_WITH_CLIENT_ID",
+        "callbackPort": 48736,
+        "scopes": "bots:manage bot_messages:write bot_messages:read"
+      }
+    }
+  }
+}

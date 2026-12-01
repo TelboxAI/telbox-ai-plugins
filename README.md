@@ -8,6 +8,8 @@ Talk to your coding agent from your phone ([full guide](https://telbox.ai/integr
 | Claude Code (Anthropic) | [`plugins/telbox-ai`](plugins/telbox-ai) | telbox-ai |
 | Codex (OpenAI) | [`codex/telbox-ai`](codex/telbox-ai) | Telbox AI |
 
+[`claude-directory/telbox-ai`](claude-directory/telbox-ai) is a lighter Claude Code edition for Anthropic's plugin directory: a skill plus the hosted Telbox MCP server, with nothing installed or run on your computer. It has no hooks, walkie briefings or local panel. See its README.
+
 ## What you need
 
 - The Telbox app on your phone ([App Store](https://apps.apple.com/app/id6770280447) or [Google Play](https://play.google.com/store/apps/details?id=ai.telbox.android)) and a Telbox account.
