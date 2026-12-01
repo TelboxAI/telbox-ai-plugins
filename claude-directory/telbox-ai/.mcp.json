@@ -4,7 +4,7 @@
       "type": "http",
       "url": "https://api.telbox.ai/mcp",
       "oauth": {
-        "clientId": "REPLACE_WITH_CLIENT_ID",
+        "clientId": "390899f8-a0b5-4f7b-8762-7e52a0d0f9e1",
         "callbackPort": 48736,
         "scopes": "bots:manage bot_messages:write bot_messages:read"
       }
