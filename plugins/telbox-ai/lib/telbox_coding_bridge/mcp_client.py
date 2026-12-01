@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import json
+import os
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 from telbox_coding_bridge import __version__
-from telbox_coding_bridge.config import BRIDGE_USER_AGENT, BridgeConfig, refresh_access_token
+from telbox_coding_bridge.config import (
+    BRIDGE_USER_AGENT,
+    BridgeConfig,
+    forget_dead_credentials,
+    refresh_access_token,
+    refresh_if_expiring,
+)
 
 MCP_PROTOCOL_VERSION = "2025-06-18"
 
@@ -66,24 +73,54 @@ class TelboxMCPClient:
         *,
         config_path: Path | None = None,
         transport: Any = None,
+        token_opener: Any = None,
     ) -> None:
         self.config = config
         self.config_path = config_path
         self._transport = transport
+        # `POST /v1/oauth/token` transport for refreshes (tests inject a fake endpoint).
+        self._token_opener = token_opener
         self._session_id: str | None = None
         self._initialized = False
         self._next_id = 1
 
+    def _not_authenticated(self) -> RemoteMCPError:
+        failure = self.config.auth_failure if isinstance(self.config.auth_failure, dict) else None
+        if failure:
+            message = (
+                "Telbox sign-in expired or was revoked "
+                f"({failure.get('code') or 'invalid_grant'}). Call telbox_connect to sign in again."
+            )
+        else:
+            message = (
+                "Telbox is not connected yet. Run 'python3 -m telbox_coding_bridge login' or set TELBOX_ACCESS_TOKEN."
+            )
+        return RemoteMCPError("not_authenticated", message, status=401)
+
     def _ensure_token(self) -> str:
-        if self.config.is_token_expired():
-            refresh_access_token(self.config, config_path=self.config_path)
+        # One refresh path for every caller (MCP servers, hooks, relays, CLI): follow a refresh
+        # another process already made, and refresh under the config lock when inside the window.
+        refresh_if_expiring(self.config, config_path=self.config_path, opener=self._token_opener)
         tok = self.config.effective_access_token()
         if not tok:
-            raise RemoteMCPError(
-                "not_authenticated",
-                "Telbox is not connected yet. Run 'python3 -m telbox_coding_bridge login' or set TELBOX_ACCESS_TOKEN.",
-                status=401,
-            )
+            raise self._not_authenticated()
+        return tok
+
+    def _recover_from_401(self, rejected: str) -> str:
+        """The server refused ``rejected``: adopt or mint a replacement, or clear a dead grant.
+
+        Raises ``not_authenticated`` when no usable token is left, so callers stop reporting a
+        dead sign-in as connected.
+        """
+        refresh_access_token(
+            self.config,
+            config_path=self.config_path,
+            opener=self._token_opener,
+            rejected_token=rejected,
+        )
+        tok = self.config.effective_access_token()
+        if not tok or tok == rejected:
+            raise self._not_authenticated()
         return tok
 
     def _http_post(
@@ -144,9 +181,22 @@ class TelboxMCPClient:
             envelope["params"] = params
 
         status, headers, body = self._http_post(envelope, token=token, timeout=timeout)
-        if status == 401 and refresh_access_token(self.config, config_path=self.config_path):
-            token = self._ensure_token()
+        if status == 401 and not os.environ.get("TELBOX_ACCESS_TOKEN", "").strip():
+            token = self._recover_from_401(token)
             status, headers, body = self._http_post(envelope, token=token, timeout=timeout)
+            if status == 401:
+                # A token minted or adopted a moment ago is refused too: the grant itself is
+                # gone (client revoked, account signed out). Clear it rather than keep claiming
+                # "authenticated" on a token nothing will accept.
+                forget_dead_credentials(
+                    self.config,
+                    config_path=self.config_path,
+                    code="token_rejected",
+                    message="Telbox refused a freshly refreshed access token.",
+                    refresh_token=self.config.refresh_token,
+                    access_token=token,
+                )
+                raise self._not_authenticated()
         if status == 404 and self._session_id is not None and method != "initialize":
             # Expired Streamable HTTP session: re-initialize once
             self._session_id = None

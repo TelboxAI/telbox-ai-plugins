@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from telbox_coding_bridge import routing
 from telbox_coding_bridge.assets import avatar_image_payload, avatar_sha256_short, resolve_host_brand
-from telbox_coding_bridge.activity import load_live_activity, record_live_activity, take_pending_reactions
+from telbox_coding_bridge.activity import record_live_activity, take_pending_reactions
 from telbox_coding_bridge.config import (
     VALID_MODES,
     BridgeConfig,
@@ -905,8 +905,20 @@ def bridge_status_report(
     has_token = bool(cfg.effective_access_token())
     key = f"{cfg.api_base_url}|{brand.key}|{brand.default_bot_name.lower()}"
     cached_bot = cfg.host_bots.get(key)
+    # Why the bridge signed itself out: the server refused the stored grant and it was cleared.
+    auth_error = None if has_token else (cfg.auth_failure if isinstance(cfg.auth_failure, dict) else None)
+    if has_token:
+        next_step = "Ready to message on Telbox AI."
+    elif auth_error:
+        next_step = (
+            "Your Telbox sign-in expired or was revoked. Call telbox_connect (or open the Telbox AI "
+            "panel) to sign in again."
+        )
+    else:
+        next_step = "Call telbox_connect (or open the Telbox AI panel) to connect your Telbox account."
     return {
         "authenticated": has_token,
+        "auth_error": auth_error,
         "host": brand.key,
         "bot_name": brand.default_bot_name,
         "cached_bot": cached_bot,
@@ -922,9 +934,5 @@ def bridge_status_report(
         "live_activity_enabled": cfg.live_activity_enabled,
         "local_tts_backend": tts_backend,
         "tts_enabled": cfg.tts_enabled,
-        "next_step": (
-            "Ready to message on Telbox AI."
-            if has_token
-            else "Call telbox_connect (or open the Telbox AI panel) to connect your Telbox account."
-        ),
+        "next_step": next_step,
     }

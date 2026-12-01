@@ -6,7 +6,6 @@ import argparse
 import json
 import shutil
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
@@ -19,9 +18,11 @@ from telbox_coding_bridge.config import (
     OAuthFlowError,
     load_config,
     poll_device_token,
+    refresh_if_expiring,
     register_device_client,
     save_config,
     save_workspace_preferences,
+    set_tokens,
     start_device_authorization,
 )
 from telbox_coding_bridge.hooks import handle_hook_event
@@ -79,9 +80,7 @@ def _cmd_login(args: argparse.Namespace) -> int:
         cfg.mcp_url = f"{cfg.api_base_url}/mcp"
 
     if args.token:
-        cfg.access_token = args.token.strip()
-        cfg.refresh_token = None
-        cfg.token_expires_at = None
+        set_tokens(cfg, access_token=args.token.strip(), refresh_token=None)
         saved = save_config(cfg)
         print(json.dumps({"status": "authenticated", "method": "token", "config_path": str(saved)}, indent=2))
         return 0
@@ -127,12 +126,12 @@ def _cmd_login(args: argparse.Namespace) -> int:
         return 1
 
     cfg.client_id = client_id
-    cfg.access_token = str(tok["access_token"])
-    if isinstance(tok.get("refresh_token"), str):
-        cfg.refresh_token = tok["refresh_token"]
-    expires_in = tok.get("expires_in")
-    if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool):
-        cfg.token_expires_at = time.time() + float(expires_in)
+    set_tokens(
+        cfg,
+        access_token=str(tok["access_token"]),
+        refresh_token=tok["refresh_token"] if isinstance(tok.get("refresh_token"), str) else None,
+        expires_in=tok.get("expires_in"),
+    )
     saved = save_config(cfg)
     print(json.dumps({"status": "authenticated", "method": "device_code", "config_path": str(saved)}, indent=2))
     return 0
@@ -140,9 +139,7 @@ def _cmd_login(args: argparse.Namespace) -> int:
 
 def _cmd_logout(_args: argparse.Namespace) -> int:
     cfg = load_config()
-    cfg.access_token = None
-    cfg.refresh_token = None
-    cfg.token_expires_at = None
+    set_tokens(cfg, access_token=None, refresh_token=None)
     saved = save_config(cfg)
     print(json.dumps({"status": "logged_out", "config_path": str(saved)}, indent=2))
     return 0
@@ -150,6 +147,7 @@ def _cmd_logout(_args: argparse.Namespace) -> int:
 
 def _cmd_status(args: argparse.Namespace) -> int:
     cfg = load_config(workspace_dir=Path.cwd())
+    refresh_if_expiring(cfg)
     print(json.dumps(bridge_status_report(cfg, host=args.host), indent=2))
     return 0
 

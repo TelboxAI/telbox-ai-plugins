@@ -6,7 +6,7 @@ import contextlib
 import copy
 import json
 import os
-import re
+import random
 import tempfile
 import threading
 import time
@@ -60,6 +60,26 @@ RESERVED_CLIENT_NAME_SUBSTRINGS: tuple[str, ...] = (
     "admin",
 )
 
+# Refresh this long before the access token expires, plus a per-process random 0-120 s, so the
+# MCP servers, hooks and relays sharing one config file do not all reach expiry in the same
+# second. Correctness does not rest on the jitter (the refresh runs under the config lock and
+# adopts a token another process already minted); it only keeps them from queueing on the lock.
+REFRESH_MARGIN_SECONDS = 60.0
+REFRESH_JITTER_SECONDS = 120.0
+_PROCESS_REFRESH_JITTER = random.SystemRandom().uniform(0.0, REFRESH_JITTER_SECONDS)
+
+# OAuth errors from `POST /v1/oauth/token` that mean the stored grant is dead for good (revoked,
+# replayed, unknown, or the client itself is gone). A 5xx or a network failure is not one.
+DEAD_GRANT_ERRORS: frozenset[str] = frozenset(
+    {"invalid_grant", "invalid_token", "invalid_client", "unauthorized_client"}
+)
+
+
+def refresh_margin_seconds() -> float:
+    """How long before expiry this process refreshes: 60 s plus its own 0-120 s jitter."""
+    return REFRESH_MARGIN_SECONDS + _PROCESS_REFRESH_JITTER
+
+
 DEFAULT_DESTRUCTIVE_PATTERNS: tuple[str, ...] = (
     r"\bdeploy(-[a-z0-9-]+)?\.sh\b",
     r"\bterraform\s+(apply|destroy)\b",
@@ -100,6 +120,10 @@ class BridgeConfig:
     tts_enabled: bool = True
     host_bots: dict[str, dict[str, str]] = field(default_factory=dict)
     approval_patterns: list[str] = field(default_factory=lambda: list(DEFAULT_DESTRUCTIVE_PATTERNS))
+    # Set when the server refused the stored grant (refresh `invalid_grant`, a revoked token) and
+    # the bridge cleared it: {"code", "message", "at"}. Status shows it while signed out, so a
+    # dead sign-in reads as "reconnect", never as "authenticated".
+    auth_failure: dict[str, Any] | None = None
     # field -> (value in the user config file, value a workspace file / env var put on top).
     # `save_config` writes the user value back for any field still holding its overlay, so a
     # repo's `.telbox-checkin.json` or a one-off `TELBOX_*` env var never becomes global.
@@ -121,12 +145,18 @@ class BridgeConfig:
             return env_tok
         return self.access_token
 
-    def is_token_expired(self, skew_seconds: float = 30.0) -> bool:
+    def is_token_expired(self, skew_seconds: float | None = None) -> bool:
+        """True once the token is inside its refresh window (default :func:`refresh_margin_seconds`)."""
         if os.environ.get("TELBOX_ACCESS_TOKEN", "").strip():
             return False
-        if self.token_expires_at is None:
-            return False
-        return time.time() + skew_seconds >= self.token_expires_at
+        return _expires_within(self.token_expires_at, skew_seconds)
+
+
+def _expires_within(expires_at: float | None, skew_seconds: float | None = None) -> bool:
+    if expires_at is None:
+        return False
+    skew = refresh_margin_seconds() if skew_seconds is None else skew_seconds
+    return time.time() + skew >= expires_at
 
 
 def default_config_path() -> Path:
@@ -328,6 +358,7 @@ def load_config(
             if isinstance(data.get("approval_patterns"), list)
             else list(DEFAULT_DESTRUCTIVE_PATTERNS)
         ),
+        auth_failure=data.get("auth_failure") if isinstance(data.get("auth_failure"), dict) else None,
     )
 
     if env_api_base:
@@ -383,7 +414,7 @@ def load_config(
     return cfg
 
 
-_TOKEN_FIELDS = ("access_token", "refresh_token", "token_expires_at")
+_TOKEN_FIELDS = ("access_token", "refresh_token", "token_expires_at", "auth_failure")
 _SAVE_THREAD_LOCK = threading.RLock()
 
 
@@ -406,6 +437,7 @@ def _user_payload(cfg: BridgeConfig) -> dict[str, Any]:
             "access_token": cfg.access_token,
             "refresh_token": cfg.refresh_token,
             "token_expires_at": cfg.token_expires_at,
+            "auth_failure": cfg.auth_failure,
             "mode": _v("mode"),
             "inbound_wake_mode": _v("inbound_wake_mode"),
             "wait_timeout_seconds": _v("wait_timeout_seconds"),
@@ -465,16 +497,30 @@ def _adopt(cfg: BridgeConfig, merged: dict[str, Any]) -> None:
     cfg._baseline = copy.deepcopy(merged)
 
 
-def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
-    """Atomically persist user config with 0600 permissions (never writes to workspace).
+_LOCK_DEPTH: dict[str, int] = {}
 
-    Several bridge processes share this file (one MCP server per agent session, plus each
-    host's reply relay), each holding the copy it loaded. Under a lock, the file is re-read and
-    only this copy's own changes are applied, then ``cfg`` adopts the result.
+
+@contextlib.contextmanager
+def config_file_lock(config_path: Path | None = None) -> Any:
+    """Hold the cross-process lock on ``config.json`` (the ``config.json.lock`` file).
+
+    Every read-modify-write of the shared file goes through it: :func:`save_config`, and the
+    whole of :func:`refresh_access_token` (read the tokens, call ``/token``, write the result),
+    so two processes can never spend the same refresh token. Re-entrant within a thread, so
+    code already holding it can call :func:`save_config`. ``fcntl.flock`` / ``msvcrt`` via
+    :mod:`filelock`, so Windows is covered too.
     """
     path = config_path or default_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    key = str(path)
     with _SAVE_THREAD_LOCK:
+        if _LOCK_DEPTH.get(key):
+            _LOCK_DEPTH[key] += 1
+            try:
+                yield
+            finally:
+                _LOCK_DEPTH[key] -= 1
+            return
         lock_file = path.with_name(path.name + ".lock")
         fh = lock_file.open("a+")
         try:
@@ -485,23 +531,41 @@ def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
                 filelock.lock(fh)
             except OSError:
                 locked = False  # no lock primitive: still merge, just without the guarantee
+            _LOCK_DEPTH[key] = 1
             try:
-                disk: dict[str, Any] = {}
-                if path.is_file():
-                    try:
-                        loaded = json.loads(path.read_text(encoding="utf-8"))
-                        if isinstance(loaded, dict):
-                            disk = loaded
-                    except (OSError, json.JSONDecodeError):
-                        disk = {}
-                merged = _merge_into_disk(_user_payload(cfg), cfg._baseline, disk)
-                _write_config_file(path, merged)
-                _adopt(cfg, merged)
+                yield
             finally:
+                _LOCK_DEPTH.pop(key, None)
                 if locked:
                     filelock.unlock(fh)
         finally:
             fh.close()
+
+
+def _read_config_file(path: Path) -> dict[str, Any] | None:
+    """The user config file as a dict; None when it is missing or unreadable."""
+    if not path.is_file():
+        return None
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return loaded if isinstance(loaded, dict) else None
+
+
+def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
+    """Atomically persist user config with 0600 permissions (never writes to workspace).
+
+    Several bridge processes share this file (one MCP server per agent session, plus each
+    host's reply relay), each holding the copy it loaded. Under a lock, the file is re-read and
+    only this copy's own changes are applied, then ``cfg`` adopts the result.
+    """
+    path = config_path or default_config_path()
+    with config_file_lock(path):
+        disk = _read_config_file(path) or {}
+        merged = _merge_into_disk(_user_payload(cfg), cfg._baseline, disk)
+        _write_config_file(path, merged)
+        _adopt(cfg, merged)
     return path
 
 
@@ -781,35 +845,207 @@ def poll_device_token(
     raise OAuthFlowError("expired_token", "Device authorization window expired before owner approval.")
 
 
+def _token_group(src: dict[str, Any]) -> dict[str, Any]:
+    exp = src.get("token_expires_at")
+    return {
+        "access_token": src.get("access_token") if isinstance(src.get("access_token"), str) else None,
+        "refresh_token": src.get("refresh_token") if isinstance(src.get("refresh_token"), str) else None,
+        "token_expires_at": (
+            float(exp) if isinstance(exp, (int, float)) and not isinstance(exp, bool) else None
+        ),
+        "auth_failure": src.get("auth_failure") if isinstance(src.get("auth_failure"), dict) else None,
+    }
+
+
+def _adopt_tokens(cfg: BridgeConfig, group: dict[str, Any]) -> None:
+    """Take another process's tokens as our own, baseline included, so a later save keeps them."""
+    for key in _TOKEN_FIELDS:
+        setattr(cfg, key, copy.deepcopy(group.get(key)))
+        if cfg._baseline is not None:
+            cfg._baseline[key] = copy.deepcopy(group.get(key))
+
+
+def set_tokens(
+    cfg: BridgeConfig,
+    *,
+    access_token: str | None,
+    refresh_token: str | None,
+    expires_in: Any = None,
+) -> None:
+    """Put a freshly issued token set on ``cfg`` (a sign-in or a refresh); clears any failure."""
+    cfg.access_token = access_token
+    cfg.refresh_token = refresh_token
+    cfg.token_expires_at = (
+        time.time() + float(expires_in)
+        if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool)
+        else None
+    )
+    cfg.auth_failure = None
+
+
+def _env_token_active() -> bool:
+    return bool(os.environ.get("TELBOX_ACCESS_TOKEN", "").strip())
+
+
+def sync_tokens_from_disk(cfg: BridgeConfig, config_path: Path | None = None) -> bool:
+    """Adopt tokens another process wrote since ``cfg`` was loaded. One small file read.
+
+    A long-lived MCP server or relay otherwise keeps sending the token it loaded hours ago,
+    which the server revoked the moment another process refreshed. Only a copy loaded from the
+    file (it has a baseline) follows it, and only while it has no unsaved token change of its own.
+    """
+    if cfg._baseline is None:
+        return False
+    disk = _read_config_file(config_path or default_config_path())
+    if disk is None:
+        return False
+    base = _token_group(cfg._baseline)
+    ours = {key: getattr(cfg, key) for key in _TOKEN_FIELDS}
+    on_disk = _token_group(disk)
+    if on_disk == base or ours != base:
+        return False
+    _adopt_tokens(cfg, on_disk)
+    return True
+
+
+def forget_dead_credentials(
+    cfg: BridgeConfig,
+    *,
+    config_path: Path | None = None,
+    code: str,
+    message: str,
+    refresh_token: str | None = None,
+    access_token: str | None = None,
+) -> bool:
+    """Clear a grant the server refused, so status reads signed-out and connect starts over.
+
+    Under the config lock, and only while the file still holds that dead credential: if another
+    process signed in again meanwhile, its new tokens are adopted instead of wiped. Returns True
+    when the dead tokens were cleared.
+    """
+    path = config_path or default_config_path()
+    with config_file_lock(path):
+        disk = _read_config_file(path) if cfg._baseline is not None else None
+        if disk is not None:
+            on_disk = _token_group(disk)
+            if refresh_token is not None:
+                still_dead = on_disk["refresh_token"] == refresh_token
+            else:
+                still_dead = access_token is not None and on_disk["access_token"] == access_token
+            if not still_dead:
+                _adopt_tokens(cfg, on_disk)
+                return False
+        cfg.access_token = None
+        cfg.refresh_token = None
+        cfg.token_expires_at = None
+        cfg.auth_failure = {"code": code, "message": message[:200], "at": time.time()}
+        save_config(cfg, path)
+    return True
+
+
 def refresh_access_token(
     cfg: BridgeConfig,
     *,
     config_path: Path | None = None,
-    opener: Any = _post_form,
+    opener: Any = None,
+    rejected_token: str | None = None,
 ) -> bool:
-    """Exchange ``refresh_token`` at ``POST /v1/oauth/token`` and persist rotated credentials."""
-    if not cfg.refresh_token or not cfg.client_id:
+    """Make ``cfg`` hold a usable access token, refreshing at most once across all processes.
+
+    The whole exchange runs under :func:`config_file_lock`. Inside it the file is re-read: when
+    another process already replaced the token we hold (``rejected_token`` when the server just
+    refused it, else ``cfg.access_token``) with one that is still fresh, that token is adopted and
+    ``/token`` is not called. Otherwise the refresh token ON DISK (the newest) is exchanged and the
+    result written before the lock is released. Spending one refresh token twice makes the server
+    revoke the whole token family, which is what signed every host out on 2026-11-30.
+
+    A refusal that means the grant is dead (``invalid_grant`` and friends, or a 401) clears the
+    stored tokens via :func:`forget_dead_credentials`. A network error or 5xx keeps them.
+    Returns True when ``cfg`` now holds a token that is not the stale one.
+    """
+    if _env_token_active():
+        return False  # TELBOX_ACCESS_TOKEN wins over the file and cannot be refreshed here
+    post = opener or _post_form
+    path = config_path or default_config_path()
+    stale = rejected_token if rejected_token is not None else cfg.access_token
+    with config_file_lock(path):
+        disk = _read_config_file(path) if cfg._baseline is not None else None
+        if disk is not None:
+            on_disk = _token_group(disk)
+            fresh_elsewhere = (
+                on_disk["access_token"] is not None
+                and on_disk["access_token"] != stale
+                and not _expires_within(on_disk["token_expires_at"])
+            )
+            _adopt_tokens(cfg, on_disk)  # the newest tokens are the ones on disk
+            if fresh_elsewhere:
+                return True  # another process refreshed: use its token, spend nothing
+            if not on_disk["access_token"] and not on_disk["refresh_token"]:
+                return False  # signed out (or cleared as dead) elsewhere
+        refresh_token = cfg.refresh_token
+        if not refresh_token or not cfg.client_id:
+            if rejected_token is not None and cfg.access_token == rejected_token:
+                # A static token (login --token) the server refuses has nothing to refresh with.
+                forget_dead_credentials(
+                    cfg,
+                    config_path=path,
+                    code="token_rejected",
+                    message="Telbox refused the saved access token.",
+                    access_token=rejected_token,
+                )
+            return False
+        url = f"{cfg.api_base_url.rstrip('/')}/v1/oauth/token"
+        try:
+            status, data = post(
+                url,
+                {
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_token,
+                    "client_id": cfg.client_id,
+                    "resource": CANONICAL_MCP_RESOURCE,
+                },
+            )
+        except (OSError, ValueError):
+            return False  # offline or a garbled reply: transient, keep the tokens
+        if not isinstance(data, dict):
+            data = {}
+        if status == 200 and isinstance(data.get("access_token"), str):
+            set_tokens(
+                cfg,
+                access_token=data["access_token"],
+                refresh_token=(
+                    data["refresh_token"] if isinstance(data.get("refresh_token"), str) else refresh_token
+                ),
+                expires_in=data.get("expires_in"),
+            )
+            save_config(cfg, path)
+            return True
+        code, msg = _extract_oauth_error(data, status)
+        if code in DEAD_GRANT_ERRORS or status == 401:
+            forget_dead_credentials(
+                cfg,
+                config_path=path,
+                code=code,
+                message=msg,
+                refresh_token=refresh_token,
+            )
         return False
-    url = f"{cfg.api_base_url.rstrip('/')}/v1/oauth/token"
-    status, data = opener(
-        url,
-        {
-            "grant_type": "refresh_token",
-            "refresh_token": cfg.refresh_token,
-            "client_id": cfg.client_id,
-            "resource": CANONICAL_MCP_RESOURCE,
-        },
-    )
-    if status != 200 or not isinstance(data.get("access_token"), str):
-        return False
-    cfg.access_token = data["access_token"]
-    if isinstance(data.get("refresh_token"), str):
-        cfg.refresh_token = data["refresh_token"]
-    expires_in = data.get("expires_in")
-    if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool):
-        cfg.token_expires_at = time.time() + float(expires_in)
-    save_config(cfg, config_path)
-    return True
+
+
+def refresh_if_expiring(
+    cfg: BridgeConfig,
+    *,
+    config_path: Path | None = None,
+    opener: Any = None,
+) -> None:
+    """Follow another process's refresh, then refresh if the token is inside its refresh window.
+
+    No network call while the token is fresh. Every remote call and every status report go
+    through here, so there is one refresh path for the MCP servers, hooks and relays.
+    """
+    sync_tokens_from_disk(cfg, config_path)
+    if cfg.access_token and cfg.is_token_expired():
+        refresh_access_token(cfg, config_path=config_path, opener=opener)
 
 
 def revoke_oauth_token(

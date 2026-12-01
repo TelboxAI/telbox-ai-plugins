@@ -28,11 +28,13 @@ from telbox_coding_bridge.config import (
     load_config,
     load_pending_device_auth,
     poll_device_token,
+    refresh_if_expiring,
     register_device_client,
     revoke_oauth_token,
     save_config,
     save_pending_device_auth,
     save_workspace_preferences,
+    set_tokens,
     start_device_authorization,
     with_consent_bot,
 )
@@ -474,12 +476,15 @@ class LocalBridgeMCPServer:
         register_opener: Any = None,
         browser_opener: Any = None,
         tts_fn: Any = None,
+        token_opener: Any = None,
     ) -> None:
         self.host = host
         self.workspace_dir = Path(workspace_dir) if workspace_dir else Path.cwd()
         self.config_path = config_path
         self._remote_transport = remote_transport
         self._oauth_opener = oauth_opener
+        # Refresh-grant transport (`POST /v1/oauth/token`); None is the real endpoint.
+        self._token_opener = token_opener
         self._register_opener = register_opener
         self._browser_opener = browser_opener or webbrowser.open
         self._tts_fn = tts_fn
@@ -496,6 +501,7 @@ class LocalBridgeMCPServer:
             cfg,
             config_path=self.config_path,
             transport=self._remote_transport,
+            token_opener=self._token_opener,
         )
         # The calling conversation, so a reply to what this call posts is routed back to it.
         ctx = self._call_ctx
@@ -725,13 +731,11 @@ class LocalBridgeMCPServer:
             clear_account_runtime_state(self.config_path)
         if client_id:
             user_cfg.client_id = client_id
-        user_cfg.access_token = new_access
-        user_cfg.refresh_token = str(tok["refresh_token"]) if isinstance(tok.get("refresh_token"), str) else None
-        expires_in = tok.get("expires_in")
-        user_cfg.token_expires_at = (
-            time.time() + float(expires_in)
-            if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool)
-            else None
+        set_tokens(
+            user_cfg,
+            access_token=new_access,
+            refresh_token=str(tok["refresh_token"]) if isinstance(tok.get("refresh_token"), str) else None,
+            expires_in=tok.get("expires_in"),
         )
         save_config(user_cfg, self.config_path)
         clear_pending_device_auth(self.config_path)
@@ -756,8 +760,37 @@ class LocalBridgeMCPServer:
             pass
         return {"bot_status": bot_status}
 
-    def _handle_connect(self, args: dict[str, Any]) -> dict[str, Any]:
+    def _current_config(self) -> Any:
+        """The config with its tokens brought up to date: another process's refresh adopted,
+        an expiring token refreshed, a dead grant cleared. No network call while fresh."""
         cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        refresh_if_expiring(cfg, config_path=self.config_path, opener=self._token_opener)
+        return cfg
+
+    def _verify_stored_login(self) -> None:
+        """Ask the server whether the stored token still works before calling it connected.
+
+        Only `telbox_connect` does this (one round trip, on an explicit reconnect). A refused
+        token is refreshed, or cleared when the grant is dead; an unreachable server leaves the
+        token as it is.
+        """
+        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        if not cfg.access_token or os.environ.get("TELBOX_ACCESS_TOKEN", "").strip():
+            return
+        client = TelboxMCPClient(
+            cfg,
+            config_path=self.config_path,
+            transport=self._remote_transport,
+            token_opener=self._token_opener,
+        )
+        try:
+            client.ensure_initialized()
+        except RemoteMCPError:
+            pass
+
+    def _handle_connect(self, args: dict[str, Any]) -> dict[str, Any]:
+        self._verify_stored_login()
+        cfg = self._current_config()
         if cfg.effective_access_token():
             report = bridge_status_report(cfg, host=self.host)
             return _tool_result(report)
@@ -837,8 +870,7 @@ class LocalBridgeMCPServer:
         sidecar panel and app-only tools call with the default False."""
         try:
             if name == "telbox_status":
-                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
-                return _tool_result(bridge_status_report(cfg, host=self.host))
+                return _tool_result(bridge_status_report(self._current_config(), host=self.host))
 
             if name == "telbox_connect":
                 return self._handle_connect(args)
@@ -1065,9 +1097,7 @@ class LocalBridgeMCPServer:
                         token=revoke_target,
                         token_type_hint=revoke_hint,
                     )
-                user_cfg.access_token = None
-                user_cfg.refresh_token = None
-                user_cfg.token_expires_at = None
+                set_tokens(user_cfg, access_token=None, refresh_token=None)
                 user_cfg.host_bots = {}
                 save_config(user_cfg, self.config_path)
                 clear_pending_device_auth(self.config_path)
