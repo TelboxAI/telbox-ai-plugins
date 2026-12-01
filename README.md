@@ -5,7 +5,7 @@ Talk to your coding agent from your phone ([full guide](https://telbox.ai/integr
 | Agent | Plugin folder | Name |
 |---|---|---|
 | Antigravity (Google) | [`antigravity/telbox-ai`](antigravity/telbox-ai) | Telbox AI |
-| Claude Code (Anthropic) | [`plugins/telbox-checkin`](plugins/telbox-checkin) | telbox-checkin |
+| Claude Code (Anthropic) | [`plugins/telbox-ai`](plugins/telbox-ai) | telbox-ai |
 | Codex (OpenAI) | [`codex/telbox-ai`](codex/telbox-ai) | Telbox AI |
 
 ## What you need
@@ -26,7 +26,7 @@ This repository is a Claude Code plugin marketplace. In Claude Code:
 
 ```
 /plugin marketplace add TelboxAI/telbox-ai-plugins
-/plugin install telbox-checkin@telbox
+/plugin install telbox-ai@telbox
 ```
 
 ### Codex

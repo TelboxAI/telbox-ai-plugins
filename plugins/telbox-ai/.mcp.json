@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "telbox-checkin": {
+    "telbox-ai": {
       "command": "${CLAUDE_PLUGIN_ROOT}/bin/telbox-bridge",
       "args": ["mcp", "--host", "claude"],
       "env": {

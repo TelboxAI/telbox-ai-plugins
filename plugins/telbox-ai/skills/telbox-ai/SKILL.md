@@ -1,5 +1,5 @@
 ---
-name: telbox-checkin
+name: telbox-ai
 description: Milestone walkie-talkie, card, and silent check-ins plus phone approval gates on Telbox for Claude Code. Use when the user asks to report milestones to Telbox, run in walkie or walk-away mode, or gate destructive commands via phone approval.
 ---
 

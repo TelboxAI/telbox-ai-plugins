@@ -310,14 +310,17 @@ def render_host_bundle(
 
     elif host == "claude":
         src = templates_root / "claude-code"
-        target = dest_dir / "telbox-checkin"
+        target = dest_dir / "telbox-ai"
+        legacy_target = dest_dir / "telbox-checkin"
         if not dry_run:
+            if legacy_target.exists():
+                shutil.rmtree(legacy_target)
             if target.exists():
                 shutil.rmtree(target)
             shutil.copytree(src, target)
             mcp_cfg = {
                 "mcpServers": {
-                    "telbox-checkin": {
+                    "telbox-ai": {
                         "command": py_exe,
                         "args": ["-m", "telbox_coding_bridge", "mcp", "--host", "claude"],
                         "env": {
@@ -356,15 +359,16 @@ def render_host_bundle(
         planned_files.append(str(target))
 
     elif host == "codex":
-        src_skill = templates_root / "codex" / "skills" / "telbox-checkin"
-        target_skill = dest_dir / "skills" / "telbox-checkin"
+        src_skill = templates_root / "codex" / "skills" / "telbox-ai"
+        target_skill = dest_dir / "skills" / "telbox-ai"
+        legacy_skill = dest_dir / "skills" / "telbox-checkin"
         snippet_path = dest_dir / "telbox-codex-config.toml"
         snippet = "\n".join(
             [
                 "# Add to ~/.codex/config.toml:",
                 f'notify = ["env", "PYTHONPATH={pkg_root}", "{py_exe}", "-m", "telbox_coding_bridge", "hook", "--host", "codex", "--payload-json"]',
                 "",
-                "[mcp_servers.telbox_checkin]",
+                "[mcp_servers.telbox_ai]",
                 f'command = "{py_exe}"',
                 'args = ["-m", "telbox_coding_bridge", "mcp", "--host", "codex"]',
                 f'env = {{ PYTHONPATH = "{pkg_root}", TELBOX_HOST_KIND = "codex" }}',
@@ -373,6 +377,8 @@ def render_host_bundle(
         )
         if not dry_run:
             target_skill.parent.mkdir(parents=True, exist_ok=True)
+            if legacy_skill.exists():
+                shutil.rmtree(legacy_skill)
             if target_skill.exists():
                 shutil.rmtree(target_skill)
             shutil.copytree(src_skill, target_skill)
@@ -386,7 +392,7 @@ def render_host_bundle(
         hook_cmd = f'PYTHONPATH="{pkg_root}" "{py_exe}" -m telbox_coding_bridge hook --host cursor'
         mcp_cfg = {
             "mcpServers": {
-                "telbox-checkin": {
+                "telbox-ai": {
                     "command": py_exe,
                     "args": ["-m", "telbox_coding_bridge", "mcp", "--host", "cursor"],
                     "env": {

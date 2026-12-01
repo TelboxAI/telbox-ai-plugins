@@ -1,5 +1,5 @@
 ---
-name: telbox-checkin
+name: telbox-ai
 description: Milestone walkie-talkie, card, and silent check-ins plus phone approval gates on Telbox for OpenAI Codex. Use when the user asks to send milestone updates to Telbox, enable walkie mode, wait for mobile instructions, or approve risky commands from their phone.
 ---
 
