@@ -6,9 +6,9 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 
 [Install the free plugin](#install) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a versioned bundle](https://github.com/TelboxAI/telbox-ai-plugins/releases)
 
-<a href="https://telbox.ai/integrations/coding-bridge/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=coding_agents&amp;utm_content=demo_cover#watch"><img src="https://telbox.ai/product/coding-check-in-cover.jpg" width="540" alt="Watch the 20-second browser demo of a coding check-in and phone reply"></a>
+<a href="https://telbox.ai/integrations/coding-bridge/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=coding_agents&amp;utm_content=demo_cover#watch"><img src="https://telbox.ai/product/coding-check-in-cover.jpg" width="540" alt="Watch a sample check-in and reply in the Telbox iPhone app"></a>
 
-[Watch the 20-second browser demo](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=demo_video#watch).
+[Watch the iPhone walkthrough](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=demo_video#watch).
 
 | Agent | Plugin folder | Name |
 |---|---|---|
@@ -28,7 +28,7 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 
 ### Antigravity
 
-For a manual install, copy the `antigravity/telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
+Download the [Telbox AI 0.1.7 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.7/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
 
 ### Claude Code
 
@@ -52,7 +52,7 @@ The plugin source is in `codex/telbox-ai`.
 
 ## Connect your phone
 
-1. In Codex or Claude Code, ask your agent: **Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.** In Antigravity, open the **Telbox AI** side panel and click **Scan QR Code to Connect**.
+1. In Codex or Claude Code, ask your agent: **Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.** In the Antigravity desktop app, open the **Side Pane**, click **+** and choose **Telbox AI**. In the panel, click **Scan QR Code to Connect**. You can also ask in chat, “Connect my Telbox AI account.”
 2. In the Telbox app, open **Settings → Profile → My devices → Link a device**. Scan the code, review the request and tap **Allow**. You can also open the link under the QR code to approve in a browser.
 3. Keep the coding chat or Antigravity side panel open until it confirms the connection. Then open the agent's new chat in Telbox.
 

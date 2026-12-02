@@ -7,11 +7,21 @@ Talk to Claude Code from your phone. This plugin connects Claude Code to the **T
 - Python 3.10 or newer on `PATH` (the bridge uses only the standard library).
 - The Telbox app on your phone (iOS or Android) and a Telbox account.
 
-## Connect
+## Connect your phone
 
-1. Ask Claude Code: *"Connect my Telbox account"*. It shows a QR code and a link.
-2. In Telbox, open **Settings → Profile → My devices → Link a device** and scan the code.
-3. Telbox shows what the plugin is asking for, including the Claude Code chat it adds. Tap **Allow**.
+Sign in to the [Telbox mobile app](https://telbox.ai/download/) with a free account. If you still need the plugin, [open the Claude Code install guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=claude_code_setup#install-claude-code).
+
+1. Ask Claude Code: “Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.”
+2. In Telbox, open **Settings → Profile → My devices → Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
+3. Keep the coding chat open until Claude Code confirms the connection. If you approved but it still says disconnected, [follow the connection steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=claude_code_recovery#connect).
+
+## Try one phone reply
+
+In your Claude Code chat, ask:
+
+> Send me a Telbox card asking whether to summarize my current changes or stop. Give me two choices: 1 for “Summarize” and 2 for “Stop”. Wait for my reply.
+
+Open the **Claude Code** conversation in Telbox and reply **1**. Back at your computer, look for the summary in the same Claude Code chat.
 
 ## What it does
 
