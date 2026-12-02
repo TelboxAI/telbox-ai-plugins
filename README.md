@@ -4,7 +4,7 @@ Talk to your coding agent from your phone ([full guide](https://telbox.ai/integr
 
 **Start with a free Telbox account.** Setup, text check-ins and replies are included. Your coding host's own account and workspace requirements apply.
 
-[Install](#install) · [Download a versioned bundle and checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents#preview)
+[Install](#install) · [Download a versioned bundle and checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases) · [Watch the 20-second demo](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=demo_video#watch) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents#preview)
 
 | Agent | Plugin folder | Name |
 |---|---|---|
