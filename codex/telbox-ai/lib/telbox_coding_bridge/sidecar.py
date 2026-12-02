@@ -28,10 +28,8 @@ from telbox_coding_bridge.activity import (
     load_live_activity,
     record_live_activity,
 )
-from telbox_coding_bridge.activity import _is_live as _activity_is_live
-from telbox_coding_bridge.activity import _read_activity_state, live_activity_path
 from telbox_coding_bridge.checkin import CheckinCoordinator
-from telbox_coding_bridge import routing
+from telbox_coding_bridge import rewake, routing
 from telbox_coding_bridge.config import (
     default_config_path,
     enqueue_inbound_reply,
@@ -300,13 +298,63 @@ def _spawn_detached_cli(argv: list[str], cwd: Path | None = None, spawner: Any =
         return False
 
 
+def _spawn_checked_cli(
+    argv: list[str],
+    cwd: Path | None = None,
+    spawner: Any = subprocess.Popen,
+    *,
+    check_seconds: float = 4.0,
+    sleep: Any = time.sleep,
+) -> tuple[bool, str | None]:
+    """Start a detached CLI run and watch it briefly. A run that exits with an error right
+    away (``claude`` not signed in: "Not logged in") is a failed delivery, not a delivered one.
+
+    Returns (started, reason the run failed). Output goes to a private temp file that is
+    read only for that reason's first line.
+    """
+    out_fd, out_name = tempfile.mkstemp(prefix="telbox-resume-", suffix=".log")
+    try:
+        restrict_fd(out_fd)
+        try:
+            proc = spawner(
+                argv,
+                cwd=str(cwd) if cwd and cwd.is_dir() else None,
+                stdin=subprocess.DEVNULL,
+                stdout=out_fd,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            return False, type(exc).__name__
+        poll = getattr(proc, "poll", None)
+        if not callable(poll):
+            return True, None
+        waited = 0.0
+        while waited < check_seconds:
+            code = poll()
+            if code is not None:
+                if code == 0:
+                    return True, None
+                try:
+                    with open(out_name, encoding="utf-8", errors="replace") as fh:
+                        first = next((ln.strip() for ln in fh if ln.strip()), "")
+                except OSError:
+                    first = ""
+                detail = re.sub(r"[^\w .,:'/-]+", " ", first).strip()[:80]
+                return False, detail or f"exit {code}"
+            sleep(0.25)
+            waited += 0.25
+        return True, None
+    finally:
+        with contextlib.suppress(OSError):
+            os.close(out_fd)
+        with contextlib.suppress(OSError):
+            os.unlink(out_name)
+
+
 def conversation_is_working(host: str, conversation_id: str | None, config_path: Path | None) -> bool:
     """Whether the host's hooks report ``conversation_id`` mid-turn (active and fresh)."""
-    if not conversation_id:
-        return False
-    state = _read_activity_state(live_activity_path(config_path, host=host))
-    rec = state["conversations"].get(conversation_id)
-    return isinstance(rec, dict) and _activity_is_live(rec, time.time())
+    return rewake.conversation_is_working(host, conversation_id, config_path)
 
 
 def deliver_to_claude(
@@ -319,27 +367,44 @@ def deliver_to_claude(
     message_id: str | None = None,
     claude_exe: str | None = None,
     spawner: Any = subprocess.Popen,
+    surface: str | None = None,
+    spawn_check_seconds: float = 4.0,
     **_unused: Any,
 ) -> dict[str, Any]:
-    """Wake Claude Code with ``claude --resume <session> -p``, or hold for that session's Stop hook.
+    """Get a phone reply into one Claude Code session, in the window it is open in.
 
-    A session that is working right now gets the reply from its own Stop hook when the turn
-    ends (as Antigravity's running conversation does), never from a second, headless
-    ``--resume`` of the same session that the open window never shows.
+    - Working right now: held for its own Stop hook when the turn ends.
+    - Idle with a rewake waiter (armed at the end of its last turn): held, and the waiter
+      wakes that window with it at once.
+    - Idle in the desktop app (or any non-terminal window) with no waiter: held for its
+      next turn. A headless ``--resume`` there would run unseen and, with the standalone
+      ``claude`` signed out, fail with "Not logged in" and lose the reply (2026-12-02).
+    - Idle in a terminal: woken with ``claude --resume <session> -p``; a run that fails at
+      once is held instead and the phone is told why.
     """
     clean = text.strip()
     if not clean:
         return {"delivered": False, "reason": "empty_message"}
-    if conversation_is_working("claude", conversation_id, config_path):
-        return _queue_for(
+
+    def hold(reason: str, **extra: Any) -> dict[str, Any]:
+        out = _queue_for(
             "claude",
             text=clean,
             input_kind=input_kind,
             message_id=message_id,
             conversation_id=conversation_id,
             config_path=config_path,
-            reason="conversation_busy",
+            reason=reason,
         )
+        return {**out, **extra}
+
+    if conversation_is_working("claude", conversation_id, config_path):
+        return hold("conversation_busy")
+    if conversation_id and rewake.has_live_rewake("claude", conversation_id, config_path=config_path):
+        return hold("rewake_waiter", target="rewake")
+    where = surface if surface is not None else rewake.claude_session_surface(conversation_id, config_path=config_path)
+    if conversation_id and not rewake.headless_resume_reaches(where):
+        return hold("session_window_idle", surface=where)
     exe = claude_exe or _find_cli_binary(
         "TELBOX_CLAUDE_EXE",
         "claude",
@@ -349,24 +414,18 @@ def deliver_to_claude(
             Path("/usr/local/bin/claude"),
         ],
     )
+    if not exe:
+        return hold("claude_not_found")
     prompt = _build_phone_prompt(clean, input_kind)
-    if exe:
-        argv = [exe, "--resume", conversation_id, "-p", prompt] if conversation_id else [exe, "-p", prompt]
-        if _spawn_detached_cli(argv, cwd=workspace_dir, spawner=spawner):
-            return {
-                "delivered": True,
-                "target": "conversation" if conversation_id else "new_chat",
-                "conversation_id": conversation_id,
-            }
-    return _queue_for(
-        "claude",
-        text=clean,
-        input_kind=input_kind,
-        message_id=message_id,
-        conversation_id=conversation_id,
-        config_path=config_path,
-        reason="claude_not_found",
-    )
+    argv = [exe, "--resume", conversation_id, "-p", prompt] if conversation_id else [exe, "-p", prompt]
+    started, failure = _spawn_checked_cli(argv, cwd=workspace_dir, spawner=spawner, check_seconds=spawn_check_seconds)
+    if not started:
+        return hold("claude_resume_failed", detail=failure)
+    return {
+        "delivered": True,
+        "target": "conversation" if conversation_id else "new_chat",
+        "conversation_id": conversation_id,
+    }
 
 
 def deliver_to_codex(
@@ -653,6 +712,13 @@ def _acknowledge(
         coord.react_message(bot_id, mid, emoji=arrival_rx)
         if outcome.get("reason") == "conversation_busy":
             line = f"📥 {coord.bot_name} is working · it reads your note when this step ends"
+        elif outcome.get("target") == "rewake":
+            line = f"🧭 Got your note · waking {coord.bot_name}..."
+        elif outcome.get("reason") == "session_window_idle":
+            line = f"📥 Held for {coord.bot_name} · that chat is idle on your Mac and reads it at its next turn"
+        elif outcome.get("reason") == "claude_resume_failed":
+            why = str(outcome.get("detail") or "").strip()
+            line = f"⚠️ Could not wake {coord.bot_name}" + (f" ({why})" if why else "") + " · held for that chat's next turn"
         elif outcome.get("target") == "hook_queue":
             line = f"📥 Held for {coord.bot_name} · delivered when that chat runs next"
         elif outcome.get("target") == "waiter":
@@ -669,7 +735,7 @@ def _acknowledge(
             # A reply handed to a waiting check-in or approval is that conversation's to report
             # (its hooks run once it resumes); recording "working" here would outlive a turn
             # the reply ended ("done"), with nothing left to clear it.
-            state="active" if conv and outcome.get("target") not in ("hook_queue", "waiter") else "pending_only",
+            state="active" if conv and outcome.get("target") not in ("hook_queue", "waiter", "rewake") else "pending_only",
             kind="thinking",
             status_text=line,
             conversation_id=conv,

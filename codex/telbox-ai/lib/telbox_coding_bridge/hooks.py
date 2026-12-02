@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -215,7 +216,10 @@ def handle_hook_event(
     )
     conv, top_level = routing.conversation_from_hook(payload)
     if conv and top_level:
-        routing.note_active_conversation(host, conv, config_path=config_path)
+        # Which app the session runs in (Claude Code sets CLAUDE_CODE_ENTRYPOINT for its
+        # hooks: "cli", "claude-desktop", ...) decides how an idle session can be reached.
+        surface = os.environ.get("CLAUDE_CODE_ENTRYPOINT") if host == "claude" else None
+        routing.note_active_conversation(host, conv, config_path=config_path, surface=surface)
 
     def _make_coord() -> CheckinCoordinator:
         client = TelboxMCPClient(cfg, config_path=config_path, transport=remote_transport)
@@ -245,6 +249,17 @@ def handle_hook_event(
             queued = drain_queued_inbound_replies(host=host, conversation_id=conv, config_path=config_path)
             if queued:
                 return {"injectSteps": [{"userMessage": _format_queued_replies(queued)}]}
+        if host == "claude" and event_name == "UserPromptSubmit" and conv and top_level:
+            # The owner typed into a session that has replies held for it (it was idle with
+            # no waiter): they go in with this prompt rather than after the turn.
+            queued = drain_queued_inbound_replies(host=host, conversation_id=conv, config_path=config_path)
+            if queued:
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "UserPromptSubmit",
+                        "additionalContext": _format_queued_replies(queued),
+                    }
+                }
         if host == "cursor":
             return {"continue": True}
         return {}

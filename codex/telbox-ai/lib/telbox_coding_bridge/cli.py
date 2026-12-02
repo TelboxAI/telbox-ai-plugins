@@ -26,6 +26,7 @@ from telbox_coding_bridge.config import (
     start_device_authorization,
 )
 from telbox_coding_bridge.hooks import handle_hook_event
+from telbox_coding_bridge.rewake import REWAKE_HOOK_TIMEOUT_SECONDS
 from telbox_coding_bridge.mcp_client import RemoteMCPError, TelboxMCPClient
 from telbox_coding_bridge.mcp_stdio import serve_stdio
 from telbox_coding_bridge.sidecar import serve_sidecar
@@ -254,6 +255,11 @@ def _cmd_hook(args: argparse.Namespace) -> int:
                 payload = loaded
         except json.JSONDecodeError:
             payload = {}
+    if getattr(args, "rewake", False):
+        # Background (asyncRewake) Stop hook: exit 2 wakes the idle session with a held reply.
+        from telbox_coding_bridge.rewake import run_rewake_hook
+
+        return run_rewake_hook(payload)
     resp = handle_hook_event(payload, explicit_host=args.host)
     sys.stdout.write(json.dumps(resp) + "\n")
     sys.stdout.flush()
@@ -345,7 +351,15 @@ def render_host_bundle(
                     ],
                     "Stop": [
                         {
-                            "hooks": [{"type": "command", "command": hook_cmd, "timeout": 320}],
+                            "hooks": [
+                                {"type": "command", "command": hook_cmd, "timeout": 320},
+                                {
+                                    "type": "command",
+                                    "command": f"{hook_cmd} --rewake",
+                                    "asyncRewake": True,
+                                    "timeout": REWAKE_HOOK_TIMEOUT_SECONDS,
+                                },
+                            ],
                         }
                     ],
                 }
@@ -523,6 +537,11 @@ def build_parser() -> argparse.ArgumentParser:
     hook = sub.add_parser("hook", help="Handle Antigravity, Claude Code, Cursor, or Codex lifecycle hook events.")
     hook.add_argument("--host", default="auto", choices=["auto", "antigravity", "claude", "codex", "cursor"])
     hook.add_argument("--payload-json", help="Hook JSON payload passed via argv (Codex notify style).")
+    hook.add_argument(
+        "--rewake",
+        action="store_true",
+        help="Claude Code asyncRewake Stop hook: wait for a phone reply and wake the idle session with it.",
+    )
     hook.set_defaults(func=_cmd_hook)
 
     inst = sub.add_parser("install", help="Render/install host plugin bundle for Antigravity, Claude, Codex, or Cursor.")

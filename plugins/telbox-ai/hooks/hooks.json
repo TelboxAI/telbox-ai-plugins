@@ -30,6 +30,12 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/bin/telbox-bridge hook --host claude",
             "timeout": 320
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/telbox-bridge hook --host claude --rewake",
+            "asyncRewake": true,
+            "timeout": 28800
           }
         ]
       }

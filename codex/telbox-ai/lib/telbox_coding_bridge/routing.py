@@ -99,7 +99,7 @@ def _locked(path: Path) -> Iterator[None]:
 def _empty_state() -> dict[str, Any]:
     return {
         "outbound": [], "hints": {}, "waiters": {}, "seen": [], "queue": [], "last_conversation": None,
-        "engaged": {},
+        "engaged": {}, "surfaces": {}, "rewake": {},
     }
 
 
@@ -338,16 +338,102 @@ def conversation_for_fingerprint(
     return None
 
 
-def note_active_conversation(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> None:
-    """A top-level conversation ran: the fallback target when nothing was ever posted."""
+SURFACES_KEEP = 64
+
+
+def note_active_conversation(
+    host: str,
+    conversation_id: str | None,
+    *,
+    config_path: Path | None = None,
+    surface: str | None = None,
+) -> None:
+    """A top-level conversation ran: the fallback target when nothing was ever posted.
+
+    ``surface`` is the app the conversation runs in (Claude Code's ``CLAUDE_CODE_ENTRYPOINT``:
+    ``cli``, ``claude-desktop``, ...). It decides how a phone reply can reach that window.
+    """
     conv = clean_id(conversation_id)
     if not conv:
         return
+    where = (surface or "").strip().lower()[:40] or None
 
     def apply(state: dict[str, Any]) -> None:
         state["last_conversation"] = conv
+        if where:
+            surfaces = {k: v for k, v in state["surfaces"].items() if k != conv and isinstance(v, str)}
+            surfaces[conv] = where
+            state["surfaces"] = dict(list(surfaces.items())[-SURFACES_KEEP:])
 
     _update(host, config_path, apply)
+
+
+def conversation_surface(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> str | None:
+    """The app ``conversation_id`` last ran in, as its own hooks reported it (None if unknown)."""
+    conv = clean_id(conversation_id)
+    if not conv:
+        return None
+    value = _read(host, config_path)["surfaces"].get(conv)
+    return value if isinstance(value, str) and value else None
+
+
+# ── rewake waiters (a background hook that wakes an idle session for a held reply) ──
+
+
+def arm_rewake(
+    host: str,
+    conversation_id: str | None,
+    *,
+    pid: int,
+    until: float,
+    config_path: Path | None = None,
+) -> str | None:
+    """Register the waiter for ``conversation_id``, replacing (and so retiring) any older one."""
+    conv = clean_id(conversation_id)
+    if conv is None:
+        return None
+    token = os.urandom(8).hex()
+
+    def apply(state: dict[str, Any]) -> None:
+        now = time.time()
+        live = {
+            k: v for k, v in state["rewake"].items()
+            if isinstance(v, dict) and float(v.get("until", 0)) > now and k != conv
+        }
+        live[conv] = {"token": token, "pid": int(pid), "until": float(until)}
+        state["rewake"] = live
+
+    _update(host, config_path, apply)
+    return token
+
+
+def rewake_entry(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> dict[str, Any] | None:
+    conv = clean_id(conversation_id)
+    if conv is None:
+        return None
+    entry = _read(host, config_path)["rewake"].get(conv)
+    return entry if isinstance(entry, dict) else None
+
+
+def disarm_rewake(host: str, conversation_id: str | None, token: str | None, *, config_path: Path | None = None) -> None:
+    """Remove the waiter registration, only if it is still this waiter's."""
+    conv = clean_id(conversation_id)
+    if conv is None or not token:
+        return
+
+    def apply(state: dict[str, Any]) -> None:
+        entry = state["rewake"].get(conv)
+        if isinstance(entry, dict) and entry.get("token") == token:
+            state["rewake"].pop(conv, None)
+
+    _update(host, config_path, apply)
+
+
+def has_queued_for(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> bool:
+    """Whether a held reply would be handed to ``conversation_id`` (read only)."""
+    conv = clean_id(conversation_id)
+    queue = _read(host, config_path)["queue"]
+    return any(isinstance(q, dict) and (not q.get("conv") or q.get("conv") == conv) for q in queue)
 
 
 # ── waiters (a check-in or approval blocked on the owner's answer) ──────────
