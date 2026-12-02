@@ -2,6 +2,10 @@
 
 Talk to your coding agent from your phone ([full guide](https://telbox.ai/integrations/coding-bridge/)). Telbox AI connects **Antigravity**, **Claude Code** and **Codex** to the [Telbox](https://telbox.ai) mobile app. Your agent posts milestone updates to a chat on your phone, waits for your reply by text or voice note, and asks for your approval on your phone before it runs a risky step such as a deploy, a schema drop or a force push.
 
+**Start with a free Telbox account.** Setup, text check-ins and replies are included. Your coding host's own account and workspace requirements apply.
+
+[Install](#install) · [Download a versioned bundle and checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases) · [Try a first check-in](#try-a-first-check-in)
+
 | Agent | Plugin folder | Name |
 |---|---|---|
 | Antigravity (Google) | [`antigravity/telbox-ai`](antigravity/telbox-ai) | Telbox AI |
@@ -20,7 +24,7 @@ Talk to your coding agent from your phone ([full guide](https://telbox.ai/integr
 
 ### Antigravity
 
-Install **Telbox AI** from the Antigravity plugin marketplace. To install it by hand, copy the `antigravity/telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
+For a manual install, copy the `antigravity/telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
 
 ### Claude Code
 
@@ -49,6 +53,14 @@ The plugin source is in `codex/telbox-ai`.
 3. Telbox shows what the plugin is asking for, including the chat it adds for your agent. Tap **Allow**. That one tap signs the plugin in and turns the chat on.
 
 No phone nearby? Open the link under the QR code in a browser and approve there.
+
+## Try a first check-in
+
+Once your account is connected, paste this into the agent you just linked:
+
+> Send a Telbox card that says "Phone connected", with 1 for Continue and 2 for Stop. Wait for my reply.
+
+Open the chat for that agent on your phone and reply **1**. Check that your reply reaches the coding session.
 
 ## What it does
 
