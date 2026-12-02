@@ -34,6 +34,8 @@ It installs nothing on your computer and runs no commands of its own.
   Approval is something Claude Code follows from the skill's instructions, not an enforced
   gate, and it never replaces Claude Code's own permission prompts.
 
+[Telbox setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=claude_directory&utm_medium=marketplace&utm_campaign=coding_agents#install).
+
 ## Data
 
 Claude Code sends Telbox the check-ins, approval cards and replies you see in the chat, and
