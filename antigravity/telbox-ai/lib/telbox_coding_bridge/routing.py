@@ -42,6 +42,8 @@ from telbox_coding_bridge import filelock
 OUTBOUND_KEEP = 200
 SEEN_KEEP = 500
 QUEUE_KEEP = 50
+# Replies a session has taken whose "read" receipt the relay has not sent yet.
+READ_RECEIPTS_KEEP = 200
 HINT_TTL_SECONDS = 120.0
 # A conversation the owner is driving from the phone (a reply reached it, or its agent chose to
 # message them) gets automatic end-of-turn posts for this long; every other session stays quiet.
@@ -99,7 +101,7 @@ def _locked(path: Path) -> Iterator[None]:
 def _empty_state() -> dict[str, Any]:
     return {
         "outbound": [], "hints": {}, "waiters": {}, "seen": [], "queue": [], "last_conversation": None,
-        "engaged": {}, "surfaces": {}, "rewake": {},
+        "engaged": {}, "surfaces": {}, "rewake": {}, "read_receipts": [],
     }
 
 
@@ -675,6 +677,40 @@ def drain_replies(
     def apply(state: dict[str, Any]) -> list[dict[str, Any]]:
         mine = [q for q in state["queue"] if isinstance(q, dict) and (not q.get("conv") or q.get("conv") == conv)]
         state["queue"] = [q for q in state["queue"] if q not in mine]
+        # Taking a held reply is the moment the session reads it: its "read" receipt is owed
+        # now (the relay sends it), and not before, so a held reply shows only "delivered".
+        _owe_read_receipts(state, [str(q.get("message_id") or "") for q in mine])
         return mine
 
+    return list(_update(host, config_path, apply))
+
+
+# ── read receipts owed for replies a session has taken ──────────────────────
+
+
+def _owe_read_receipts(state: dict[str, Any], message_ids: list[str]) -> None:
+    owed = [m for m in state["read_receipts"] if isinstance(m, str)]
+    for mid in message_ids:
+        clean = clean_id(mid)
+        if clean and clean not in owed:
+            owed.append(clean)
+    state["read_receipts"] = owed[-READ_RECEIPTS_KEEP:]
+
+
+def owe_read_receipts(host: str, message_ids: list[str], *, config_path: Path | None = None) -> None:
+    """Record that a session took these replies; the relay marks them read on the phone."""
+    if any(clean_id(m) for m in message_ids):
+        _update(host, config_path, lambda state: _owe_read_receipts(state, message_ids))
+
+
+def take_read_receipts(host: str, *, config_path: Path | None = None) -> list[str]:
+    """Take every owed read receipt (the caller sends them, or owes them again on failure)."""
+
+    def apply(state: dict[str, Any]) -> list[str]:
+        owed = [m for m in state["read_receipts"] if isinstance(m, str) and m]
+        state["read_receipts"] = []
+        return owed
+
+    if not _read(host, config_path)["read_receipts"]:
+        return []
     return list(_update(host, config_path, apply))

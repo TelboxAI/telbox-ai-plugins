@@ -689,11 +689,62 @@ def handle_owner_message(
         )
     outcome = {"message_id": mid, "text": text, "route": route_kind, "route_reason": route_reason, **outcome}
     if outcome.get("delivered"):
+        if reached_session(outcome):
+            # Read receipts do not depend on live activity: "read" is the owner's only sign
+            # that a reply was taken (2026-12-02: with live activity off, nothing ever said read).
+            routing.owe_read_receipts(host_kind, [mid], config_path=config_path)
+        try:
+            send_read_receipts(host_kind, coord, bot_id, config_path)
+        except Exception:
+            pass  # they stay owed; the next read of the chat sends them
         try:
             _acknowledge(host_kind, coord, bot_id, cfg, outcome, kind, config_path)
         except Exception:
             pass  # receipts and reactions are cosmetic; the reply itself is already placed
     return outcome
+
+
+# Delivered here means only "held for a session": it is read when that session takes it
+# (routing.drain_replies owes the receipt then).
+_HELD_TARGETS = frozenset({"hook_queue", "rewake"})
+
+
+def reached_session(outcome: dict[str, Any]) -> bool:
+    """Whether a session took the reply now (a waiting check-in, a started or sent-to chat)."""
+    return (
+        bool(outcome.get("delivered"))
+        and outcome.get("target") not in _HELD_TARGETS
+        and not outcome.get("uncertain")
+    )
+
+
+def _receipt_retryable(code: Any) -> bool:
+    """Offline, rate limited or a server error: try again at the next read of the chat."""
+    text = str(code or "")
+    return text in ("rate_limited", "group_rate_limited", "network_error", "http_429") or text.startswith("http_5")
+
+
+def send_read_receipts(
+    host_kind: str, coord: CheckinCoordinator, bot_id: str, config_path: Path | None
+) -> int:
+    """Mark every reply a session has taken as read on the phone. Returns how many were sent.
+
+    Receipts that could not be sent (offline, rate limited) stay owed for the next read of the
+    chat. One the server refuses for any other reason is dropped, so it cannot repeat forever.
+    """
+    owed = routing.take_read_receipts(host_kind, config_path=config_path)
+    sent = 0
+    try:
+        for start in range(0, len(owed), 50):
+            batch = owed[start : start + 50]
+            res = coord.ack_messages(bot_id, batch, status="read")
+            if not res.get("supported") and _receipt_retryable(res.get("code")):
+                break
+            sent = start + len(batch)
+    finally:
+        if sent < len(owed):
+            routing.owe_read_receipts(host_kind, owed[sent:], config_path=config_path)
+    return sent
 
 
 def _acknowledge(
@@ -708,7 +759,6 @@ def _acknowledge(
     mid, text, conv = outcome["message_id"], outcome["text"], outcome.get("conversation_id")
     if cfg.live_activity_enabled:
         arrival_rx, completion_rx = classify_inbound_reaction(text, input_kind=kind)
-        coord.ack_messages(bot_id, [mid], status="read")
         coord.react_message(bot_id, mid, emoji=arrival_rx)
         if outcome.get("reason") == "conversation_busy":
             line = f"📥 {coord.bot_name} is working · it reads your note when this step ends"
@@ -918,6 +968,8 @@ class InboundReplyRelay:
         )
         if boot is not None:
             return boot
+        with contextlib.suppress(Exception):
+            send_read_receipts(self.host_kind, coord, bot_id, self.config_path)
 
         try:
             res: dict[str, Any] | None = None

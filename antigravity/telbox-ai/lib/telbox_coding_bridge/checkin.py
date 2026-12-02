@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 import secrets
 import time
@@ -374,7 +375,12 @@ class CheckinCoordinator:
         mailbox. With no relay running we read the chat ourselves, and route every message
         with the same rule, so a reply meant for another conversation still reaches it.
         """
-        from telbox_coding_bridge.sidecar import _handle_guarded, ensure_bootstrapped, relay_leader_alive
+        from telbox_coding_bridge.sidecar import (
+            _handle_guarded,
+            ensure_bootstrapped,
+            relay_leader_alive,
+            send_read_receipts,
+        )
 
         host = self.brand.key
         cfg_path = self.client.config_path
@@ -403,6 +409,10 @@ class CheckinCoordinator:
                     )
                     bootstrapped = True
                     continue
+                # With no relay, this loop is the one reader of the chat: it also sends the
+                # read receipts owed for replies a session has taken.
+                with contextlib.suppress(Exception):
+                    send_read_receipts(host, self, bot_id, cfg_path)
                 slice_s = round(min(15.0, max(1.0, remaining)), 2)
                 try:
                     res = self.client.call_tool(
