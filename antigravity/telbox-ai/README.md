@@ -6,7 +6,7 @@ Connects Antigravity to your **Telbox** mobile app so your agent can chat back a
 
 Sign in to the [Telbox mobile app](https://telbox.ai/download/) with a free account. If you still need the plugin, [open the Antigravity install guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_setup#install-antigravity).
 
-1. In the Antigravity desktop app, open the **Side Pane**, click **+** and choose **Telbox AI**. In the panel, click **Scan QR Code to Connect**. You can also ask in chat, “Connect my Telbox AI account.”
+1. In the Antigravity desktop app, open the **Side Pane**, click **+** and choose **[Telbox AI](sidecar://telbox-ai/telbox-panel/)**. In the panel, click **Scan QR Code to Connect**. You can also ask in chat, “Connect my Telbox AI account.”
 2. In Telbox, open **Settings → Profile → My devices → Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
 3. Keep the side panel open until Antigravity confirms the connection. If you approved but it still says disconnected, [follow the connection steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_recovery#connect).
 
