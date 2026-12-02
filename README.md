@@ -48,7 +48,7 @@ The plugin source is in `codex/telbox-ai`.
 
 ## Connect your phone
 
-1. Ask your agent: *"Connect my Telbox account"*. It shows a QR code and a link. In Antigravity you can also open the **Telbox AI** side panel and click **Scan QR Code to Connect**.
+1. In Codex or Claude Code, ask your agent: *"Connect my Telbox account and wait for me to approve it."* This tells the agent to use `telbox_connect` with `wait_for_approval=true`. In Antigravity, open the **Telbox AI** side panel and click **Scan QR Code to Connect**.
 2. In Telbox on your phone, open **Settings → Profile → My devices → Link a device** and scan the code.
 3. Telbox shows what the plugin is asking for, including the chat it adds for your agent. Tap **Allow**. That one tap signs the plugin in and turns the chat on.
 
