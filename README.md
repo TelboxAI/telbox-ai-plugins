@@ -1,10 +1,14 @@
 # Telbox AI for coding agents
 
-Talk to your coding agent from your phone ([full guide](https://telbox.ai/integrations/coding-bridge/)). Telbox AI connects **Antigravity**, **Claude Code** and **Codex** to the [Telbox](https://telbox.ai) mobile app. Your agent posts milestone updates to a chat on your phone, waits for your reply by text or voice note, and asks for your approval on your phone before it runs a risky step such as a deploy, a schema drop or a force push.
+Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, **Claude Code** and **Codex** to the [Telbox](https://telbox.ai) mobile app. Your agent posts milestone updates to a chat on your phone, waits for your reply by text or voice note, and asks for your approval on your phone before it runs a risky step such as a deploy, a schema drop or a force push.
 
 **Start with a free Telbox account.** Setup, text check-ins and replies are included. Your coding host's own account and workspace requirements apply.
 
-[Install](#install) · [Download a versioned bundle and checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases) · [Watch the 20-second demo](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=demo_video#watch) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents#preview)
+[Install the free plugin](#install) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a versioned bundle](https://github.com/TelboxAI/telbox-ai-plugins/releases)
+
+<a href="https://telbox.ai/integrations/coding-bridge/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=coding_agents&amp;utm_content=demo_cover#watch"><img src="https://telbox.ai/product/coding-check-in-cover.jpg" width="540" alt="Watch the 20-second browser demo of a coding check-in and phone reply"></a>
+
+[Watch the 20-second browser demo](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=demo_video#watch).
 
 | Agent | Plugin folder | Name |
 |---|---|---|
@@ -48,11 +52,11 @@ The plugin source is in `codex/telbox-ai`.
 
 ## Connect your phone
 
-1. In Codex or Claude Code, ask your agent: *"Connect my Telbox account and wait for me to approve it."* This tells the agent to use `telbox_connect` with `wait_for_approval=true`. In Antigravity, open the **Telbox AI** side panel and click **Scan QR Code to Connect**.
-2. In Telbox on your phone, open **Settings → Profile → My devices → Link a device** and scan the code.
-3. Telbox shows what the plugin is asking for, including the chat it adds for your agent. Tap **Allow**. That one tap signs the plugin in and turns the chat on.
+1. In Codex or Claude Code, ask your agent: **Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.** In Antigravity, open the **Telbox AI** side panel and click **Scan QR Code to Connect**.
+2. In the Telbox app, open **Settings → Profile → My devices → Link a device**. Scan the code, review the request and tap **Allow**. You can also open the link under the QR code to approve in a browser.
+3. Keep the coding chat or Antigravity side panel open until it confirms the connection. Then open the agent's new chat in Telbox.
 
-No phone nearby? Open the link under the QR code in a browser and approve there.
+Approved but still disconnected? [Follow the connection recovery steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=connection_help#connect).
 
 ## Try a first check-in
 
@@ -61,6 +65,8 @@ Once your account is connected, paste this into the agent you just linked:
 > Send a Telbox card that says "Phone connected", with 1 for Continue and 2 for Stop. Wait for my reply.
 
 Open the chat for that agent on your phone and reply **1**. Check that your reply reaches the coding session.
+
+If your team uses several coding agents, [request a guided team pilot](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=guided_pilot#teams) to try one real workflow together.
 
 ## What it does
 
@@ -101,7 +107,7 @@ The plugin sends the check-ins, approval requests and replies you see in the cha
 
 ## Learn more and contact us
 
-- Full guide and how it works: https://telbox.ai/integrations/coding-bridge/
+- [Full setup guide and how it works](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=full_guide#install)
 - Questions: info@telbox.ai
 - Bugs and feature requests: open an issue in this repository.
 
