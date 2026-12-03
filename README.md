@@ -1,6 +1,6 @@
 # Telbox AI for coding agents
 
-Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, **Claude Code** and **Codex** to the [Telbox](https://telbox.ai) mobile app. Your agent posts milestone updates to a chat on your phone, waits for your reply by text or voice note, and asks for your approval on your phone before it runs a risky step such as a deploy, a schema drop or a force push.
+Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, **Claude Code** and **Codex** to the [Telbox](https://telbox.ai) mobile app. Your agent posts milestone updates to a chat on your phone, waits for your choice on a card, and asks for your approval on your phone before it runs a risky step such as a deploy, a schema drop or a force push.
 
 **Start with a free Telbox account.** Setup, text check-ins and replies are included. Your coding host's own account and workspace requirements apply.
 
@@ -70,7 +70,7 @@ Once your account is connected, paste this into the agent you just linked:
 
 > Send a Telbox card that says "Phone connected", with 1 for Continue and 2 for Stop. Wait for my reply.
 
-Open the chat for that agent on your phone and reply **1**. Check that your reply reaches the coding session.
+Open the chat for that agent on your phone and tap **Continue** on the card. Check that your reply reaches the coding session.
 
 If your team uses several coding agents, [request a guided team pilot](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=guided_pilot#teams) to try one real workflow together.
 
@@ -78,11 +78,11 @@ If your team uses several coding agents, [request a guided team pilot](https://t
 
 - **Check-ins.** Choose how your agent reports milestones:
   - **Silent**: a quiet receipt in your Telbox chat, no notification.
-  - **Card**: a short card with numbered choices you can answer by text or voice note.
-  - **Walkie**: a spoken briefing, generated on your computer, alongside the written summary.
-- **Replies.** Answer in the agent's chat by text, voice note or quote-reply. Your reply goes to the conversation that sent the message.
+  - **Card**: a short card with choices you can tap on your phone.
+  - **Walkie**: a spoken briefing, generated on your computer, alongside the written summary. Tap play in Telbox to hear it.
+- **Replies.** Tap a choice to answer the session that sent the card. On iPhone you can also type a reply. In the Android agent chat, use a card with choices.
 - **Live status.** While your agent works, the chat shows what it is doing, such as *Running tests*, and clears when it stops.
-- **Approvals.** Before a risky step the agent asks on your phone with a short code. Reply `APPROVE <code>` to continue or `REJECT` to stop. Nothing is approved without you: in Claude Code, a command you have not approved falls through to Claude Code's normal permission prompt.
+- **Approvals.** Before a risky step the agent asks on your phone with a short code. Use the approval card to approve or reject that request. Nothing is approved without you: in Claude Code, a command you have not approved falls through to Claude Code's normal permission prompt.
 
 ## Tools
 

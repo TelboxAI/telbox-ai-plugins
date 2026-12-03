@@ -21,8 +21,8 @@ This plugin connects Antigravity to your **Telbox** mobile app as its own named 
 2. `telbox_connect`: Start phone pairing from desktop or CLI using the first-run instructions above.
 3. `telbox_configure_checkin`: Switch between:
    - `silent`: Appends milestone receipts to your bot chat with **no push alert**.
-   - `card` *(default)*: Sends a concise milestone card; supports numbered `options` and text or voice-note replies.
-   - `walkie`: Synthesizes a concise spoken audio brief **locally on this machine** (zero server TTS cost, stamped `declared_origin="generated"`) alongside the written summary, and posts a silent written receipt whenever you reply by voice.
+   - `card` *(default)*: Sends a concise milestone card; put the choices in `options` so the developer can tap one. On iPhone they can also type a reply.
+   - `walkie`: Synthesizes a concise spoken audio brief **locally on this machine** (zero server TTS cost, stamped `declared_origin="generated"`) and sends it alongside the written summary.
    - Optional flags: `auto_stop_checkin` (end-of-turn walk-away continuation) and `gate_destructive_commands` (`PreToolUse` phone approval gate).
 4. `telbox_checkin`: Send a milestone update (`milestone`, `summary`, optional `question`, optional `options`, `expect_reply`).
-5. `telbox_request_approval`: Require explicit confirmation (`APPROVE <4-char-code>` or `REJECT`) on Telbox before high-blast-radius commands; `critical` risk actions require the 4-character code when replying by voice.
+5. `telbox_request_approval`: Require explicit confirmation (`APPROVE <4-char-code>` or `REJECT`) on Telbox before high-blast-radius commands. Ask the developer to tap **Approve** or **Reject** on the card. The approval button includes the request code. Continue only if the tool confirms approval.

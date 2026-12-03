@@ -1,6 +1,6 @@
 # Telbox AI for Codex
 
-Talk to Codex from your phone. This plugin connects Codex to the **Telbox** app, so Codex can post milestone updates to a Codex chat on your phone, wait for your reply by text or voice note, and ask for your approval on your phone before risky commands such as deploys, schema drops or force pushes.
+Talk to Codex from your phone. This plugin connects Codex to the **Telbox** app, so Codex can post milestone updates to a Codex chat on your phone, wait for your choice on a card, and ask for your approval on your phone before risky commands such as deploys, schema drops or force pushes.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ In your Codex chat, ask:
 
 > Send me a Telbox card asking whether to summarize my current changes or stop. Give me two choices: 1 for “Summarize” and 2 for “Stop”. Wait for my reply.
 
-Open the **Codex** conversation in Telbox and reply **1**. Back at your computer, look for the summary in the same Codex chat.
+Open the **Codex** conversation in Telbox and tap **Summarize** on the card. Back at your computer, look for the summary in the same Codex chat.
 
 ## Tools
 

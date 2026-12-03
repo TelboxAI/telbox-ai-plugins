@@ -16,10 +16,10 @@ In your Antigravity chat, ask:
 
 > Send me a Telbox card asking whether to summarize my current changes or stop. Give me two choices: 1 for “Summarize” and 2 for “Stop”. Wait for my reply.
 
-Open the **Antigravity** conversation in Telbox and reply **1**. Back at your computer, look for the summary in the same Antigravity chat.
+Open the **Antigravity** conversation in Telbox and tap **Summarize** on the card. Back at your computer, look for the summary in the same Antigravity chat.
 
 ## Check-In Modes
 
 - **Silent**: Logs milestone receipts quietly to your Telbox chat with no push notification buzz.
-- **Card**: Sends concise milestone cards with numbered choices you can answer by text or voice note.
-- **Walkie**: Synthesizes a short spoken voice briefing locally on your Mac alongside the written summary, and posts a silent written receipt whenever you reply by voice.
+- **Card**: Sends a milestone card with choices you can tap on your phone.
+- **Walkie**: Makes a short spoken briefing on your computer and sends it with the written summary. Tap play in Telbox to hear it.

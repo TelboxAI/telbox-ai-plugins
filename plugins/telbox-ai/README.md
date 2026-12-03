@@ -1,6 +1,6 @@
 # Telbox AI for Claude Code
 
-Talk to Claude Code from your phone. This plugin connects Claude Code to the **Telbox** app, so Claude Code can post milestone updates to a Claude Code chat on your phone, wait for your reply by text or voice note, and ask for your approval on your phone before it runs a risky command.
+Talk to Claude Code from your phone. This plugin connects Claude Code to the **Telbox** app, so Claude Code can post milestone updates to a Claude Code chat on your phone, wait for your choice on a card, and ask for your approval on your phone before it runs a risky command.
 
 ## Requirements
 
@@ -21,12 +21,12 @@ In your Claude Code chat, ask:
 
 > Send me a Telbox card asking whether to summarize my current changes or stop. Give me two choices: 1 for “Summarize” and 2 for “Stop”. Wait for my reply.
 
-Open the **Claude Code** conversation in Telbox and reply **1**. Back at your computer, look for the summary in the same Claude Code chat.
+Open the **Claude Code** conversation in Telbox and tap **Summarize** on the card. Back at your computer, look for the summary in the same Claude Code chat.
 
 ## What it does
 
 - **Check-ins**: silent receipts, cards with numbered choices, or a spoken walkie briefing generated on your computer.
-- **Replies**: answer by text or voice note in the Claude Code chat; your reply is passed to the running session.
+- **Replies**: tap a card choice in the Claude Code chat. On iPhone you can also type your answer.
 - **Approvals**: the `PreToolUse` hook can hold a command until you approve it on your phone. Commands you have not approved fall through to Claude Code's normal permission prompt; the plugin never approves anything by itself.
 
 ## Data
