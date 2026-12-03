@@ -28,7 +28,13 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 
 ### Antigravity
 
-Download the [Telbox AI 0.1.7 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.7/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
+If you use the Antigravity CLI, run this in your terminal.
+
+```sh
+agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.7/antigravity/telbox-ai
+```
+
+For a manual install, download the [Telbox AI 0.1.7 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.7/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
 
 ### Claude Code
 
@@ -52,8 +58,8 @@ The plugin source is in `codex/telbox-ai`.
 
 ## Connect your phone
 
-1. In Codex or Claude Code, ask your agent: **Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.** In the Antigravity desktop app, open the **Side Pane**, click **+** and choose **Telbox AI**. In the panel, click **Scan QR Code to Connect**. You can also ask in chat, “Connect my Telbox AI account.”
-2. In the Telbox app, open **Settings → Profile → My devices → Link a device**. Scan the code, review the request and tap **Allow**. You can also open the link under the QR code to approve in a browser.
+1. On a computer with a browser, start a new Codex, Claude Code or Antigravity CLI chat and ask: **Connect my Telbox account. Use `telbox_connect` with `open_browser=true` and `wait_for_approval=true`. Wait for me to approve it.** In the Antigravity desktop app, open the **Side Pane**, click **+** and choose **Telbox AI**. In the panel, click **Scan QR Code to Connect**.
+2. In Telbox, open **Settings → Profile**. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. Scan the code, review the request and tap **Allow**. You can also open the link under the QR code to approve in a browser.
 3. Keep the coding chat or Antigravity side panel open until it confirms the connection. Then open the agent's new chat in Telbox.
 
 Approved but still disconnected? [Follow the connection recovery steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=connection_help#connect).
