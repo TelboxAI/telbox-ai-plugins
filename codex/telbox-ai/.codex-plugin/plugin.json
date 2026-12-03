@@ -1,6 +1,6 @@
 {
   "name": "telbox-ai",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Chat with Codex from your phone: milestone check-ins, text or voice replies, and phone approvals for risky commands through the Telbox app.",
   "author": {
     "name": "Telbox",

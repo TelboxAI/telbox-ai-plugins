@@ -14,7 +14,7 @@ Sign in to the [Telbox mobile app](https://telbox.ai/download/) with a free acco
 Telbox includes text check-ins and replies on its free plan. Codex plugin access depends on your ChatGPT plan and workspace permissions. [OpenAI’s plugin access guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
 
 1. Ask Codex: “Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.”
-2. In Telbox, open **Settings → Profile → My devices → Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
+2. In Telbox, open **Settings → Profile**. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
 3. Keep the coding chat open until Codex confirms the connection. If you approved but it still says disconnected, [follow the connection steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_recovery#connect).
 
 ## Try one phone reply

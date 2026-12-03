@@ -31,10 +31,10 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 If you use the Antigravity CLI, run this in your terminal.
 
 ```sh
-agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.7/antigravity/telbox-ai
+agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.8/antigravity/telbox-ai
 ```
 
-For a manual install, download the [Telbox AI 0.1.7 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.7/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
+For a manual install, download the [Telbox AI 0.1.8 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.8/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
 
 ### Claude Code
 

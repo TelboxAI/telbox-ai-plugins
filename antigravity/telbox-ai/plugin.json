@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
   "displayName": "Telbox AI",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Connect Antigravity to Telbox AI for two-way mobile chat, voice notes, live progress status, walkie briefings, and phone approvals.",
   "author": {
     "name": "Telbox",

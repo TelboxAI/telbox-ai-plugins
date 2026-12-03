@@ -10,14 +10,15 @@ This plugin connects Antigravity to your **Telbox** mobile app as its own named 
 ## Zero-CLI Onboarding (First Run)
 
 - **Never ask the user to run terminal login commands first.**
-- If `telbox_status` reports `authenticated: false` (or `telbox_checkin` returns `not_authenticated`), call **`telbox_connect`** immediately!
-- `telbox_connect` renders an interactive **Telbox AI card** directly inside chat (scan QR inside **Telbox -> Settings -> Profile -> My devices -> Link a device**, or sign in via browser with Email).
-- When paired via the in-app QR code, **Telbox AI** automatically activates your `Antigravity` chat with zero extra steps.
+- If `telbox_status` reports `authenticated: false` or a check-in returns `not_authenticated`, start pairing before sending a check-in.
+- In Antigravity desktop, call `telbox_connect` to show the sign-in card in chat. Keep it open while the developer approves the request.
+- In Antigravity CLI, call `telbox_connect` with `open_browser: true` and `wait_for_approval: true`. Wait for the result. If the code expires, ask the developer to start pairing again.
+- To scan the code, open **Settings → Profile** in Telbox. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. Scan the code, review the request and tap **Allow**. You can also sign in with email in your browser.
 
 ## Available MCP Tools
 
 1. `telbox_status`: Inspect connection state, bot status, active mode (`silent` | `card` | `walkie`), local TTS readiness, and open/update the **Telbox AI** UI panel.
-2. `telbox_connect`: Render the interactive Telbox sign-in card (QR code + 1-tap approval) when `authenticated: false`.
+2. `telbox_connect`: Start phone pairing from desktop or CLI using the first-run instructions above.
 3. `telbox_configure_checkin`: Switch between:
    - `silent`: Appends milestone receipts to your bot chat with **no push alert**.
    - `card` *(default)*: Sends a concise milestone card; supports numbered `options` and text or voice-note replies.
