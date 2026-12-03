@@ -10,7 +10,7 @@
       "name": "telbox-ai",
       "source": "./plugins/telbox-ai",
       "description": "When Claude Code needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "license": "MIT",
       "homepage": "https://telbox.ai/integrations/coding-bridge/",
       "repository": "https://github.com/TelboxAI/telbox-ai-plugins"
