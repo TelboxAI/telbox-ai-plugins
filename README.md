@@ -6,9 +6,9 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 
 [Install the free plugin](#install) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a versioned bundle](https://github.com/TelboxAI/telbox-ai-plugins/releases)
 
-<a href="https://telbox.ai/integrations/coding-bridge/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=coding_agents&amp;utm_content=demo_cover#watch"><img src="https://telbox.ai/product/coding-check-in-cover.jpg" width="540" alt="Watch a sample check-in and reply in the Telbox iPhone app"></a>
+<a href="https://www.youtube.com/shorts/LxniVTfuzE0"><img src="docs/images/codex-phone-demo.png" width="720" alt="Watch a 16-second demo of a developer answering Codex from the Telbox iPhone app"></a>
 
-[Watch the iPhone walkthrough](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=demo_video#watch).
+[Watch the Codex demo](https://www.youtube.com/shorts/LxniVTfuzE0). A developer picks which tests to run in Telbox on an iPhone simulator. The same Codex session runs both checks.
 
 | Agent | Plugin folder | Name |
 |---|---|---|
