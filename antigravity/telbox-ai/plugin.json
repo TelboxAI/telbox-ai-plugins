@@ -2,7 +2,7 @@
   "name": "telbox-ai",
   "displayName": "Telbox AI",
   "version": "0.1.8",
-  "description": "Connect Antigravity to Telbox AI for two-way mobile chat, voice notes, live progress status, walkie briefings, and phone approvals.",
+  "description": "When Antigravity needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
   "author": {
     "name": "Telbox",
     "url": "https://telbox.ai"
