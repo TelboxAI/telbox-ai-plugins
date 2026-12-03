@@ -1,14 +1,14 @@
-# Telbox AI for coding agents
+# Telbox AI for Codex, Claude Code and Antigravity
 
-Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, **Claude Code** and **Codex** to the [Telbox](https://telbox.ai) mobile app. Your agent posts milestone updates to a chat on your phone, waits for your choice on a card, and asks for your approval on your phone before it runs a risky step such as a deploy, a schema drop or a force push.
+Telbox is a messaging app for iPhone and Android with built-in AI. When your coding agent needs a decision while you’re away, the free Telbox plugin sends its question to your phone. Tap a choice and the session that asked gets your answer.
 
-**Start with a free Telbox account.** Setup, text check-ins and replies are included. Your coding host's own account and workspace requirements apply.
+[Install the free plugin](#install) · [Try a phone reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a plugin ZIP](#plugin-downloads)
 
-[Install the free plugin](#install) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Choose a ZIP for your coding tool](#plugin-downloads)
+[Watch Codex and Antigravity share one Telbox inbox](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=two_agents_demo#two-agents) (22 seconds). We choose the retry tests for Codex and the currency tests for Antigravity in the Telbox iPhone simulator. Both test runs pass in the sessions that asked.
 
-<a href="https://www.youtube.com/shorts/LxniVTfuzE0"><img src="docs/images/codex-phone-demo.png" width="720" alt="Watch a 16-second demo of a developer answering Codex from the Telbox iPhone app"></a>
+<a href="https://telbox.ai/integrations/coding-bridge/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=coding_agents&amp;utm_content=two_agents_demo#two-agents"><img src="docs/images/telbox-two-agents.jpg" width="260" alt="Watch two test decisions reach Codex and Antigravity from the same Telbox inbox"></a>
 
-[Watch the Codex demo](https://www.youtube.com/shorts/LxniVTfuzE0). A developer picks which tests to run in Telbox on an iPhone simulator. The same Codex session runs both checks.
+Setup, text check-ins and card replies are included with a free Telbox account. Your coding tool’s account and workspace requirements apply.
 
 ## Plugin downloads
 
