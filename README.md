@@ -4,17 +4,23 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 
 **Start with a free Telbox account.** Setup, text check-ins and replies are included. Your coding host's own account and workspace requirements apply.
 
-[Install the free plugin](#install) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a versioned bundle](https://github.com/TelboxAI/telbox-ai-plugins/releases)
+[Install the free plugin](#install) · [Try the browser preview](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Choose a ZIP for your coding tool](#plugin-downloads)
 
 <a href="https://www.youtube.com/shorts/LxniVTfuzE0"><img src="docs/images/codex-phone-demo.png" width="720" alt="Watch a 16-second demo of a developer answering Codex from the Telbox iPhone app"></a>
 
 [Watch the Codex demo](https://www.youtube.com/shorts/LxniVTfuzE0). A developer picks which tests to run in Telbox on an iPhone simulator. The same Codex session runs both checks.
 
-| Agent | Plugin folder | Name |
-|---|---|---|
-| Antigravity (Google) | [`antigravity/telbox-ai`](antigravity/telbox-ai) | Telbox AI |
-| Claude Code (Anthropic) | [`plugins/telbox-ai`](plugins/telbox-ai) | telbox-ai |
-| Codex (OpenAI) | [`codex/telbox-ai`](codex/telbox-ai) | Telbox AI |
+## Plugin downloads
+
+[Use the install commands](#install) to add Telbox to your coding tool. For a manual download, choose the Telbox 0.1.9 ZIP for your tool.
+
+- **Codex** · [Download Codex ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-codex.zip) · [Source](codex/telbox-ai)
+- **Claude Code** · [Download Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [Source](plugins/telbox-ai)
+- **Antigravity** · [Download Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [Source](antigravity/telbox-ai)
+
+[SHA-256 checksums for all three ZIPs](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt)
+
+Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in its path, Telbox can show as connected while its hooks fail to start. [Update to 0.1.9](https://github.com/TelboxAI/telbox-ai-plugins/releases/tag/claude-v0.1.9).
 
 [`claude-directory/telbox-ai`](claude-directory/telbox-ai) is a lighter Claude Code edition for Anthropic's plugin directory: a skill plus the hosted Telbox MCP server, with nothing installed or run on your computer. It has no hooks, walkie briefings or local panel. See its README.
 
@@ -31,10 +37,10 @@ Talk to your coding agent from your phone. Telbox AI connects **Antigravity**, *
 If you use the Antigravity CLI, run this in your terminal.
 
 ```sh
-agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.8/antigravity/telbox-ai
+agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.9/antigravity/telbox-ai
 ```
 
-For a manual install, download the [Telbox AI 0.1.8 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.8/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
+For a manual install, download the [Telbox AI 0.1.9 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
 
 ### Claude Code
 
