@@ -43,6 +43,8 @@ codex plugin marketplace add https://github.com/TelboxAI/telbox-ai-plugins
 codex plugin add telbox-ai@telbox
 ```
 
+[Watch the 49-second Codex setup walkthrough](https://telbox.ai/watch/codex/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_setup_walkthrough). See a Telbox reply start two tests in the same Codex session, then follow the install and iPhone pairing steps.
+
 If you have the ChatGPT desktop app on your Mac and `codex` is missing from your terminal, [use the CLI bundled with the app](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=mac_codex_setup#codex-mac-setup).
 
 The plugin source is in `codex/telbox-ai`.
