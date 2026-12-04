@@ -58,6 +58,10 @@ Run these commands inside Claude Code.
 /plugin install telbox-ai@telbox
 ```
 
+Then [link your phone](#connect-your-phone) and [try your first phone reply](#try-a-first-check-in).
+
+[Watch two tests start from a phone reply](https://www.youtube.com/shorts/d7QYZgzns9w) (22 seconds, iPhone simulator). Both pass in the same Claude Code session.
+
 [Try a sample Claude Code reply in your browser](https://telbox.ai/integrations/coding-bridge/?demo=claude-code&utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=claude_code_phone_demo#preview). No account needed.
 
 ### Antigravity
