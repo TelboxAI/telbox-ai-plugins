@@ -1,6 +1,6 @@
 # Telbox AI for Codex, Claude Code and Antigravity
 
-Telbox is a messaging app for iPhone and Android with built-in AI. When your coding agent needs a decision while you’re away, the free Telbox plugin sends its question to your phone. Tap a choice and the session that asked gets your answer.
+Telbox is a messaging app for iPhone and Android. Its free plugin puts check-ins from Codex, Claude Code and Antigravity in one phone inbox. Each agent gets its own chat. Tap a choice and the reply goes back to the session that asked.
 
 [Install the free plugin](#install) · [Try a phone reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a plugin ZIP](#plugin-downloads)
 
