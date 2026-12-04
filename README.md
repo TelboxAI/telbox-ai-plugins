@@ -56,11 +56,13 @@ Run these commands inside Claude Code.
 /plugin install telbox-ai@telbox
 ```
 
+[Try a sample Claude Code reply in your browser](https://telbox.ai/integrations/coding-bridge/?demo=claude-code&utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=claude_code_phone_demo#preview). No account needed.
+
 ### Antigravity
 
 [Watch a phone reply start two Antigravity tests](https://telbox.ai/watch/antigravity/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_watch). The reply comes from Telbox on an iPhone simulator and the same CLI session runs both tests.
 
-[Try a sample phone reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_phone_demo#preview). No account needed.
+[Try a sample Antigravity reply in your browser](https://telbox.ai/integrations/coding-bridge/?demo=antigravity&utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_phone_demo#preview). No account needed.
 
 If you use the Antigravity CLI, run this in your terminal.
 
