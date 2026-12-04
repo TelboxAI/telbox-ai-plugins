@@ -32,6 +32,30 @@ Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in 
 
 ## Install
 
+[Codex](#codex) · [Claude Code](#claude-code) · [Antigravity](#antigravity)
+
+### Codex
+
+Run these commands in your terminal.
+
+```bash
+codex plugin marketplace add https://github.com/TelboxAI/telbox-ai-plugins
+codex plugin add telbox-ai@telbox
+```
+
+If you have the ChatGPT desktop app on your Mac and `codex` is missing from your terminal, [use the CLI bundled with the app](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=mac_codex_setup#codex-mac-setup).
+
+The plugin source is in `codex/telbox-ai`.
+
+### Claude Code
+
+Run these commands inside Claude Code.
+
+```
+/plugin marketplace add TelboxAI/telbox-ai-plugins
+/plugin install telbox-ai@telbox
+```
+
 ### Antigravity
 
 [Watch a phone reply start two Antigravity tests](https://telbox.ai/watch/antigravity/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_watch). The reply comes from Telbox on an iPhone simulator and the same CLI session runs both tests.
@@ -45,28 +69,6 @@ agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.9/ant
 ```
 
 For a manual install, download the [Telbox AI 0.1.9 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
-
-### Claude Code
-
-This repository is a Claude Code plugin marketplace. In Claude Code:
-
-```
-/plugin marketplace add TelboxAI/telbox-ai-plugins
-/plugin install telbox-ai@telbox
-```
-
-### Codex
-
-Add this repository as a plugin marketplace, then install the plugin:
-
-```bash
-codex plugin marketplace add https://github.com/TelboxAI/telbox-ai-plugins
-codex plugin add telbox-ai@telbox
-```
-
-If you have the ChatGPT desktop app on your Mac and `codex` is missing from your terminal, [use the CLI bundled with the app](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=mac_codex_setup#codex-mac-setup).
-
-The plugin source is in `codex/telbox-ai`.
 
 ## Connect your phone
 
