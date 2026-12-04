@@ -76,7 +76,7 @@ If you use the Antigravity CLI, run this in your terminal.
 agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.9/antigravity/telbox-ai
 ```
 
-For a manual install, download the [Telbox AI 0.1.9 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip). Unzip it, copy the `telbox-ai` folder into `~/.gemini/config/plugins/` and restart Antigravity.
+For a manual install, [download the Telbox AI 0.1.9 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) and [follow the ZIP setup steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
 
 ## Connect your phone
 
