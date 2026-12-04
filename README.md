@@ -14,11 +14,28 @@ Setup, text check-ins and card replies are included with a free Telbox account. 
 
 [Use the install commands](#install) to add Telbox to your coding tool. For a manual download, choose the Telbox 0.1.9 ZIP for your tool.
 
-- **Codex** · [Download Codex ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-codex.zip) · [Source](codex/telbox-ai)
+- **Codex** · [Download Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-codex-marketplace.zip) · [ZIP setup and checksum](#codex-zip-setup) · [Source](codex/telbox-ai)
 - **Claude Code** · [Download Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [Source](plugins/telbox-ai)
 - **Antigravity** · [Download Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [Source](antigravity/telbox-ai)
 
-[SHA-256 checksums for all three ZIPs](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt)
+[Original plugin ZIP checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt)
+
+### Codex ZIP setup
+
+Unzip the Codex marketplace ZIP. Open a terminal in the extracted folder that contains `telbox-ai` and run:
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add telbox-ai@telbox
+```
+
+Open a new Codex chat, then [link your phone](#connect-your-phone).
+
+SHA-256 for `telbox-ai-codex-marketplace.zip`
+
+```text
+11e12e1d80171bfa56935db77f05526e2021aeb1ebc0765bd4dee9d4358ad6ef
+```
 
 Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in its path, Telbox can show as connected while its hooks fail to start. [Update to 0.1.9](https://github.com/TelboxAI/telbox-ai-plugins/releases/tag/claude-v0.1.9).
 
