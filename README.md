@@ -74,7 +74,7 @@ For a manual install, download the [Telbox AI 0.1.9 ZIP for Antigravity](https:/
 
 ## Connect your phone
 
-1. **Get your phone ready.** Sign in to Telbox and finish setup. If your iPhone offers Face ID, you can tap **Not now** and set it up later.
+1. **Get your phone ready.** Sign in to Telbox and finish setup. Choose **Turn on Telbox AI** during setup if you want to receive coding check-ins. If your iPhone offers Face ID, you can tap **Not now** and set it up later.
 2. **Request a QR code.** On a computer with a browser, paste this into a new Codex, Claude Code or Antigravity CLI chat.
 
    > Connect my Telbox account. Use `telbox_connect` with `open_browser=true` and `wait_for_approval=true`. Wait for me to approve it.
@@ -88,6 +88,8 @@ For a manual install, download the [Telbox AI 0.1.9 ZIP for Antigravity](https:/
 Approved but still disconnected? [Follow the connection recovery steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=connection_help#connect).
 
 ## Try a first check-in
+
+**Check-ins require Telbox AI.** If your agent says it needs AI consent, open **Settings → AI & Memory** in Telbox. Turn on **Telbox AI** to receive check-ins, then try the prompt below.
 
 Once your account is connected, paste this into the agent you just linked:
 
