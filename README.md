@@ -15,7 +15,7 @@ Setup, text check-ins and card replies are included with a free Telbox account. 
 [Use the install commands](#install) to add Telbox to your coding tool. For a manual download, choose the Telbox 0.1.9 ZIP for your tool.
 
 - **Codex** · [Download Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-codex-marketplace.zip) · [ZIP setup and checksum](#codex-zip-setup) · [Source](codex/telbox-ai)
-- **Claude Code** · [Download Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [Source](plugins/telbox-ai)
+- **Claude Code** · [Download Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [ZIP setup](#claude-code-zip-setup) · [Source](plugins/telbox-ai)
 - **Antigravity** · [Download Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [Source](antigravity/telbox-ai)
 
 [Original plugin ZIP checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt)
@@ -80,6 +80,17 @@ Then [link your phone](#connect-your-phone) and [try your first phone reply](#tr
 [Watch two tests start from a phone reply](https://www.youtube.com/shorts/d7QYZgzns9w) (22 seconds, iPhone simulator). Both pass in the same Claude Code session.
 
 [Try a sample Claude Code reply in your browser](https://telbox.ai/integrations/coding-bridge/?demo=claude-code&utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=claude_code_phone_demo#preview). No account needed.
+
+#### Claude Code ZIP setup
+
+Unzip the [Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip). Open a terminal in the extracted folder that contains `.claude-plugin` and `plugins`.
+
+```sh
+claude plugin marketplace add "$PWD"
+claude plugin install telbox-ai@telbox
+```
+
+Open a new Claude Code session, [link your phone](#connect-your-phone), and [send a first check-in](#try-a-first-check-in).
 
 ### Antigravity
 
