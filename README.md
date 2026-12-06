@@ -16,7 +16,7 @@ Setup, text check-ins and card replies are included with a free Telbox account. 
 
 - **Codex** · [Download Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-codex-marketplace.zip) · [ZIP setup and checksum](#codex-zip-setup) · [Source](codex/telbox-ai)
 - **Claude Code** · [Download Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [ZIP setup](#claude-code-zip-setup) · [Source](plugins/telbox-ai)
-- **Antigravity** · [Download Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [Source](antigravity/telbox-ai)
+- **Antigravity** · [Download Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [ZIP setup](#antigravity-zip-setup) · [Source](antigravity/telbox-ai)
 
 [Original plugin ZIP checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt)
 
@@ -98,13 +98,24 @@ Open a new Claude Code session, [link your phone](#connect-your-phone), and [sen
 
 [Try a sample Antigravity reply in your browser](https://telbox.ai/integrations/coding-bridge/?demo=antigravity&utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_phone_demo#preview). No account needed.
 
-If you use the Antigravity CLI, run this in your terminal.
+The Antigravity CLI uses Git to install from GitHub. Make sure `git --version` works in your terminal, then run the install command.
 
 ```sh
 agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.9/antigravity/telbox-ai
 ```
 
-For a manual install, [download the Telbox AI 0.1.9 ZIP for Antigravity](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) and [follow the ZIP setup steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
+Open a new Antigravity chat, then [link your phone](#connect-your-phone).
+
+#### Antigravity ZIP setup
+
+[Download the Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) and unzip it. Open a terminal in the folder that contains the extracted `telbox-ai` folder. Run these commands.
+
+```sh
+agy plugin install ./telbox-ai
+agy plugin list
+```
+
+Check that Telbox AI 0.1.9 is enabled, then [link your phone](#connect-your-phone). This install works without Git. If you use the Antigravity app, [follow the app ZIP setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
 
 ## Connect your phone
 
