@@ -22,7 +22,7 @@ Setup, text check-ins and card replies are included with a free Telbox account. 
 
 ### Codex ZIP setup
 
-Unzip the Codex marketplace ZIP. Open a terminal in the extracted folder that contains `telbox-ai` and run:
+Unzip the [Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-codex-marketplace.zip). Open a terminal in the extracted folder that contains `telbox-ai` and run:
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -53,7 +53,7 @@ Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in 
 
 ### Codex
 
-Run these commands in your terminal.
+For the GitHub install, check that `git --version` works in your terminal, then run these commands there. You can also [install from the Codex ZIP](#codex-zip-setup) without Git.
 
 ```bash
 codex plugin marketplace add https://github.com/TelboxAI/telbox-ai-plugins
@@ -68,7 +68,7 @@ The plugin source is in `codex/telbox-ai`.
 
 ### Claude Code
 
-Run these commands inside Claude Code.
+For the GitHub install, check that `git --version` works in your terminal, then run these commands in Claude Code. You can also [install from the Claude Code ZIP](#claude-code-zip-setup) without Git.
 
 ```
 /plugin marketplace add TelboxAI/telbox-ai-plugins
