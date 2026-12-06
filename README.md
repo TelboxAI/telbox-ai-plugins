@@ -53,7 +53,9 @@ Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in 
 
 ### Codex
 
-For the GitHub install, check that `git --version` works in your terminal, then run these commands there. You can also [install from the Codex ZIP](#codex-zip-setup) without Git.
+Using the ChatGPT desktop app? [Install from the Telbox AI marketplace in Codex](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_desktop_install#codex-desktop-setup) if your app shows **Add a marketplace**.
+
+For the GitHub install in your terminal, check that `git --version` works, then run these commands there. You can also [install from the Codex ZIP](#codex-zip-setup) without Git.
 
 ```bash
 codex plugin marketplace add https://github.com/TelboxAI/telbox-ai-plugins
