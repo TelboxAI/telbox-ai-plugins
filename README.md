@@ -43,7 +43,7 @@ Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in 
 
 ## What you need
 
-- The Telbox app on your phone ([App Store](https://apps.apple.com/app/id6770280447) or [Google Play](https://play.google.com/store/apps/details?id=ai.telbox.android)) and a Telbox account.
+- The Telbox app on your phone ([App Store](https://apps.apple.com/app/id6770280447?ppid=983f0e2f-a6c1-4e30-8e43-163db392a3dc) or [Google Play](https://play.google.com/store/apps/details?id=ai.telbox.android)) and a Telbox account.
 - Python 3.10 or newer on `PATH`. The bridge uses only the Python standard library.
 - Node.js, for Antigravity and Codex (it starts the bridge).
 
