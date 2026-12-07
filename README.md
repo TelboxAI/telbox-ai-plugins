@@ -26,6 +26,8 @@ Setup, text check-ins and card replies are included with a free Telbox account. 
 
 [Watch a 17-second Codex demo](https://telbox.ai/watch/codex-reply/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_original_chat_wide). A reply to an earlier check-in on an iPhone simulator reaches the Codex chat that asked. The page lets you try a sample reply without an account.
 
+**Using Codex on Free or Go?** OpenAI includes Codex on both plans. A free Telbox account includes text check-ins and card replies. To use the plugin, you need Codex on your computer and permission to install marketplace plugins. [Check Codex plans and plugin access](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
 Using the ChatGPT desktop app? [Install from the Telbox AI marketplace in Codex](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_desktop_install#codex-desktop-setup) if your app shows **Add a marketplace**.
 
 For the GitHub install in your terminal, check that `git --version` works, then run these commands there. You can also [install from the Codex ZIP](#codex-zip-setup) without Git.
