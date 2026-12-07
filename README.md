@@ -1,8 +1,10 @@
 # Telbox AI for Codex, Claude Code and Antigravity
 
-Telbox is a messaging app for iPhone and Android. Its free plugin puts check-ins from Codex, Claude Code and Antigravity in one phone inbox. Each agent gets its own chat. Tap a choice and the reply goes back to the session that asked.
+Telbox is a messaging app for iPhone and Android. Its free plugin puts check-ins from Codex, Claude Code and Antigravity in one phone inbox. Each coding tool has its own Telbox chat. Tap a choice on a card to answer the session waiting for it.
 
-[Install the free plugin](#install) · [Try a phone reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a plugin ZIP](#plugin-downloads)
+On your phone? Get Telbox for [iPhone](https://apps.apple.com/app/id6770280447?ppid=983f0e2f-a6c1-4e30-8e43-163db392a3dc) or [Android](https://play.google.com/store/apps/details?id=ai.telbox.android). Then [choose your coding tool and share its setup link](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=mobile_install#install).
+
+[Install the free plugin](#install) · [Try a sample reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a plugin ZIP](#plugin-downloads)
 
 [Watch Codex and Antigravity share one Telbox inbox](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=two_agents_demo#two-agents) (22 seconds). We choose the retry tests for Codex and the currency tests for Antigravity in the Telbox iPhone simulator. Both test runs pass in the sessions that asked.
 
@@ -10,40 +12,9 @@ Telbox is a messaging app for iPhone and Android. Its free plugin puts check-ins
 
 Setup, text check-ins and card replies are included with a free Telbox account. Your coding tool’s account and workspace requirements apply.
 
-## Plugin downloads
-
-[Use the install commands](#install) to add Telbox to your coding tool. For a manual download, choose the ZIP for your tool.
-
-- **Codex** · [Download Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/telbox-ai-codex-marketplace.zip) · [ZIP setup and checksum](#codex-zip-setup) · [Source](codex/telbox-ai)
-- **Claude Code** · [Download Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [ZIP setup](#claude-code-zip-setup) · [Source](plugins/telbox-ai)
-- **Antigravity** · [Download Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [ZIP setup](#antigravity-zip-setup) · [Source](antigravity/telbox-ai)
-
-[Original plugin ZIP checksums](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt)
-
-### Codex ZIP setup
-
-Unzip the [Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/telbox-ai-codex-marketplace.zip). Open a terminal in the extracted folder that contains `telbox-ai` and run:
-
-```sh
-codex plugin marketplace add "$PWD"
-codex plugin add telbox-ai@telbox
-```
-
-Open a new Codex chat, then [link your phone](#connect-your-phone).
-
-SHA-256 for `telbox-ai-codex-marketplace.zip`
-
-```text
-1b17b70905c3ab79bf0f26c4d470bbd6aff06f99617f7dd3d2cde6809e898354
-```
-
-Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in its path, Telbox can show as connected while its hooks fail to start. [Update to 0.1.9](https://github.com/TelboxAI/telbox-ai-plugins/releases/tag/claude-v0.1.9).
-
-[`claude-directory/telbox-ai`](claude-directory/telbox-ai) is a lighter Claude Code edition for Anthropic's plugin directory: a skill plus the hosted Telbox MCP server, with nothing installed or run on your computer. It has no hooks, walkie briefings or local panel. See its README.
-
 ## What you need
 
-- The Telbox app on your phone ([App Store](https://apps.apple.com/app/id6770280447?ppid=983f0e2f-a6c1-4e30-8e43-163db392a3dc) or [Google Play](https://play.google.com/store/apps/details?id=ai.telbox.android)) and a Telbox account.
+- The Telbox app on your phone and a free Telbox account.
 - Python 3.10 or newer on `PATH`. The bridge uses only the Python standard library.
 - Node.js, for Antigravity and Codex (it starts the bridge).
 
@@ -129,22 +100,49 @@ Check that Telbox AI 0.1.9 is enabled, then [link your phone](#connect-your-phon
    In the Antigravity desktop app, open the **Side Pane**, click **+** and choose **Telbox AI**. In the panel, click **Scan QR Code to Connect**.
 3. **Approve on your phone.** In Telbox, open **Settings → Profile**. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. Scan the QR code, review the request and tap **Allow**.
 
-   You can also open the link below the QR code on your phone. If it opens in a browser, tap **Open in the Telbox app** to review the request.
+   You can also open the link below the QR code on your phone. If it opens in a browser, tap **Open in the Telbox app**. If Telbox asks you to sign in, finish signing in and reopen that same link. Check that the code on your phone matches the code on your computer before tapping **Allow**. If the code expired, ask the agent for a new one.
 4. **Wait for confirmation.** Keep the coding chat or Antigravity side panel open until it confirms the connection. Then open the agent's new chat in Telbox.
 
 Approved but still disconnected? [Follow the connection recovery steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=connection_help#connect).
 
 ## Try a first check-in
 
-**Check-ins require Telbox AI.** If your agent says it needs AI consent, open **Settings → AI & Memory** in Telbox. Turn on **Telbox AI** to receive check-ins, then try the prompt below.
+**Check-ins require Telbox AI.** If your agent asks you to enable it, open **Settings → AI & Memory** on your phone, turn on **Telbox AI**, and try again.
 
-Once your account is connected, paste this into the agent you just linked:
+Once your account is connected, open a project with a test you can rerun. Paste this into the agent you just linked.
 
-> Send a Telbox card that says "Phone connected", with 1 for Continue and 2 for Stop. Wait for my reply.
+> Pick one existing test you can rerun. Use `telbox_checkin` in Card mode with `expect_reply=true`. Name the test and offer “Rerun the test” or “Pause here”. If I choose “Rerun the test”, run it and show the result here.
 
-Open the chat for that agent on your phone and tap **Continue** on the card. Check that your reply reaches the coding session.
+Open that agent's chat in Telbox and tap **Rerun the test**. The test result should appear in the coding session that sent the card.
 
 Bring one project and a teammate to a [free 20-minute setup session](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=guided_pilot#teams).
+
+## Plugin downloads
+
+[Use the install commands](#install) to add Telbox to your coding tool. For a manual download, choose the ZIP for your tool.
+
+- **Codex** · [Download 0.1.10 marketplace ZIP (prerelease)](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/telbox-ai-codex-marketplace.zip) · [ZIP setup](#codex-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/SHA256SUMS.txt) · [Source](codex/telbox-ai)
+- **Claude Code** · [Download 0.1.9 ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [ZIP setup](#claude-code-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt) · [Source](plugins/telbox-ai)
+- **Antigravity** · [Download 0.1.9 ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [ZIP setup](#antigravity-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt) · [Source](antigravity/telbox-ai)
+
+### Codex ZIP setup
+
+Unzip the [Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/telbox-ai-codex-marketplace.zip). Open a terminal in the extracted folder that contains `telbox-ai` and run:
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add telbox-ai@telbox
+```
+
+Open a new Codex chat, then [link your phone](#connect-your-phone).
+
+SHA-256 for `telbox-ai-codex-marketplace.zip`
+
+```text
+1b17b70905c3ab79bf0f26c4d470bbd6aff06f99617f7dd3d2cde6809e898354
+```
+
+Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in its path, Telbox can show as connected while its hooks fail to start. [Update to 0.1.9](https://github.com/TelboxAI/telbox-ai-plugins/releases/tag/claude-v0.1.9).
 
 ## What it does
 
