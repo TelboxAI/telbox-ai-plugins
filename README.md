@@ -103,6 +103,8 @@ Check that Telbox AI 0.1.9 is enabled, then [link your phone](#connect-your-phon
    You can also open the link below the QR code on your phone. If it opens in a browser, tap **Open in the Telbox app**. If Telbox asks you to sign in, finish signing in and reopen that same link. Check that the code on your phone matches the code on your computer before tapping **Allow**. If the code expired, ask the agent for a new one.
 4. **Wait for confirmation.** Keep the coding chat or Antigravity side panel open until it confirms the connection. Then open the agent's new chat in Telbox.
 
+If the coding tool closes before pairing finishes, reopen it and ask it to run `telbox_status`. If it says disconnected, repeat the pairing prompt in step 2. Match the new code on your phone, tap **Allow**, and keep the tool open until it confirms the connection.
+
 Approved but still disconnected? [Follow the connection recovery steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=connection_help#connect).
 
 ## Try a first check-in
