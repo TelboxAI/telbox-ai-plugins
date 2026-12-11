@@ -1,22 +1,26 @@
 {
   "name": "telbox-ai",
   "displayName": "Telbox AI",
-  "version": "0.2.1",
-  "description": "Check in with Claude Code from your phone: milestone updates, replies by text or voice note, and approval cards for the commands you ask it to hold, in a Claude Code chat in the Telbox app.",
+  "version": "0.2.2",
+  "description": "Send milestone updates from Claude to the Telbox app on your phone, read your replies in its dedicated bot chat, and wait for your confirmation on steps you choose.",
   "author": {
     "name": "Telbox",
     "email": "support@telbox.ai",
     "url": "https://telbox.ai"
   },
+  "icon": "./icon.png",
   "homepage": "https://telbox.ai/integrations/coding-bridge/",
+  "documentationUrl": "https://telbox.ai/integrations/coding-bridge/",
+  "supportUrl": "https://telbox.ai/support/",
+  "privacyPolicyUrl": "https://telbox.ai/privacy/",
+  "termsOfServiceUrl": "https://telbox.ai/terms/",
   "repository": "https://github.com/TelboxAI/telbox-ai-plugins",
   "license": "MIT",
   "keywords": [
     "telbox",
     "mobile",
-    "phone",
     "check-in",
-    "approvals",
-    "notifications"
+    "notifications",
+    "approvals"
   ]
 }

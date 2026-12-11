@@ -1,49 +1,56 @@
-# Telbox AI for Claude Code
+# Telbox AI
 
-Check in with Claude Code from your phone. This plugin connects Claude Code to the
-**Telbox** app: Claude Code gets a bot called **Claude Code** with its own chat in Telbox,
-where it can post milestone updates, read your card choices or the replies you type on iPhone, and post an approval card before a command you asked it to hold.
+Send milestone updates from Claude to your **Telbox** mobile app, read your replies in a dedicated bot chat, and pause for your confirmation on steps you explicitly choose to hold.
 
-The plugin is a skill plus a connection to the Telbox server at `https://api.telbox.ai/mcp`.
-It installs nothing on your computer and runs no commands of its own.
+This plugin packages a skill plus a remote Streamable HTTP MCP connection to `https://api.telbox.ai/mcp` using OAuth 2.0. It installs no local binaries, runs no hooks or shell commands, and runs no background processes.
 
 ## Requirements
 
 - A Telbox account and the Telbox app on your phone (iOS or Android).
-- A recent Claude Code that supports pre-registered OAuth clients for remote MCP servers.
-- Port 48736 free on your computer during sign-in (Claude Code listens there for the
-  browser to hand back the sign-in).
+- A Claude client that supports remote MCP servers with OAuth (for example Claude Code, Claude desktop, or claude.ai).
+- Port `48736` available locally during OAuth sign-in in Claude Code so the browser can return the authorization callback.
 
 ## Connect
 
-1. Install the plugin, then run `/mcp` in Claude Code and choose **telbox**.
-2. Your browser opens Telbox. Sign in if asked, check what Claude Code is asking for
-   (create its bot, post as that bot, read your replies in its chat), and tap **Allow**.
-3. Ask Claude Code something like *"Keep me posted on Telbox while you work"*. The first
-   time, Telbox asks you on your phone to allow the **Claude Code** bot. Tap **Allow**.
+1. Install the **Telbox AI** plugin, then open `/mcp` in Claude Code and select **telbox** (or connect **telbox** in your Claude client settings).
+2. Your browser opens Telbox to sign in and review the requested OAuth scopes (`bots:manage`, `bot_messages:write`, `bot_messages:read`). Select **Allow** to connect.
+3. Ask Claude to send a check-in on Telbox. The first time Claude registers its bot (`Coding Agent`), Telbox prompts you on your phone to allow that bot. Tap **Allow** in Telbox to activate its dedicated chat.
+
+## Example prompts
+
+1. **Milestone updates while tests run:**
+   > Run the unit test suite and send me a short milestone update on Telbox once the run finishes.
+
+2. **Decision card with phone reply:**
+   > Compare the two caching options and send me a Telbox card with numbered choices (1 or 2), then wait up to 5 minutes for my reply before editing code.
+
+3. **User-requested confirmation before a step:**
+   > Draft the release notes first. Before tagging the release, send a confirmation card to my phone on Telbox and wait for my Approve or Reject reply.
+
+Confirmation cards are an explicit, user-requested conversational pause inside the skill workflow. They never modify, override, or bypass Claude's built-in permission prompts, safety guardrails, or sandbox controls.
 
 ## What it does
 
-- **Check-ins**: milestone updates in the Claude Code chat, or a question with numbered
-  choices you can tap.
-- **Replies**: Claude Code reads the option you tap, or the reply you type on iPhone, while it is waiting for you.
-  It does not watch the chat in the background.
-- **Approvals**: when you ask Claude Code to hold a command for your approval, it posts a
-  card with a one-time code and waits for **Approve** or **Reject**, then posts the outcome.
-  Approval is something Claude Code follows from the skill's instructions, not an enforced
-  gate, and it never replaces Claude Code's own permission prompts.
+- **Check-ins**: posts concise milestone updates or numbered choice cards to the bot's dedicated chat in Telbox when you ask.
+- **Replies**: reads your tapped card choice, typed message, or transcribed voice note in that bot chat only while Claude is actively waiting for your reply.
+- **Confirmations**: posts a one-time confirmation code card when you ask Claude to wait for phone confirmation before a step, then records an explicit receipt (`APPROVED`, `DENIED`, or `EXPIRED`).
 
-[Full local plugin setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=claude_directory&utm_medium=marketplace&utm_campaign=coding_agents#install).
+[Documentation and local bridge options](https://telbox.ai/integrations/coding-bridge/?utm_source=claude_directory&utm_medium=marketplace&utm_campaign=coding_agents#install).
 
-## Data
+## Troubleshooting
 
-Claude Code sends Telbox the check-ins, approval cards and replies you see in the chat, and
-reads only your messages in its own bot chat. Claude Code stores the sign-in token in its
-own credential store. To disconnect, remove the app in Telbox under
-**Settings → Connected apps**, or remove the plugin.
+- **OAuth sign-in fails or times out**: confirm port `48736` is free on your computer, then run `/mcp`, select **telbox**, and restart sign-in.
+- **Bot stays `pending`, `declined`, or `revoked`**: open the Telbox mobile app, go to **Settings -> Connected apps**, and allow or re-enable the **Coding Agent** bot.
+- **Waiting for a reply times out**: `wait_for_bot_updates` uses bounded 25-second waits and stops when the window you requested ends. Reply in Telbox and ask Claude to check Telbox again when you return.
+- **No phone notification arrives**: confirm the message appears in the bot's chat in Telbox, then check your phone's notification permission and Focus or Do Not Disturb settings.
 
-Privacy policy: https://telbox.ai/privacy. Terms: https://telbox.ai/terms.
-Support: support@telbox.ai.
+## Data and privacy
+
+The plugin sends only the milestone summaries, confirmation cards, and status labels needed for the Telbox updates you request, and reads only replies from the bot's dedicated chat in your Telbox account. It does not read other Telbox chats, does not run in the background, and does not read Claude's memory, chat history, or unrelated files. Your Claude client manages the OAuth token in its own credential store. Disconnect at any time in Telbox under **Settings -> Connected apps** or by removing the plugin.
+
+- Privacy policy: https://telbox.ai/privacy/
+- Terms of service: https://telbox.ai/terms/
+- Support: https://telbox.ai/support/ (`support@telbox.ai`)
 
 ## License
 
