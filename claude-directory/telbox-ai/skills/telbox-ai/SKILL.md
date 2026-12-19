@@ -16,76 +16,54 @@ If any tool reports that authentication is required, ask the user to run `/mcp`,
 
 - Once per session (when the user asks to use Telbox), call `list_my_bots`.
 - If an active bot already exists on this connection (for example `Coding Agent` or an existing `Claude Code` bot), reuse its `bot_id`.
-- Otherwise call `register_bot` with `name: "Coding Agent"` and a concise one-line `description`. Registering the same name again returns the same bot.
-- If `status` is `"pending"`, tell the user to open Telbox on their phone and tap **Allow** on the bot request, then re-check with `list_my_bots`. Do not rely on a pending bot for check-ins or confirmations.
+- Otherwise call `register_bot` with `name: "Coding Agent"`, a concise one-line `description`, and `device_label` set to the real name of this device when you know it (for example `Will's MacBook`); Telbox shows it beside the bot's name. Registering the same name again returns the same bot.
+- The user's sign-in already approved this connection's first bot, so it is normally `active` at once: send the first message straight away. A picture is optional; never ask the user for one and never delay a message for it.
+- If `status` is `"pending"` (a second bot, or one the user removed earlier), tell the user to open Telbox on their phone and tap **Allow** on the bot request, then re-check with `list_my_bots`. Do not rely on a pending bot for check-ins or confirmations.
 - If `status` is `"declined"` or `"revoked"`, stop and tell the user they can re-enable the bot in Telbox under **Settings -> Connected apps**. Do not register a replacement bot under a different name.
 
-## 2. Milestone updates and choice cards
+## 2. Milestone updates
 
-Post updates only when the user asked to be kept informed on Telbox, at meaningful milestones rather than after every minor step. Call `send_bot_message` with `bot_id` and `content`.
-
-Milestone card format:
+Post updates only when the user asked to be kept informed on Telbox, at meaningful milestones rather than after every minor step. Call `send_bot_message` with `bot_id` and `content`:
 
 ```
 [<short title>]
 <concise summary of what finished>
 ```
 
-Choice card format (at most 6 numbered options, ending with the exact footer line so the mobile app renders option buttons):
-
-```
-[<short title>]
-<concise summary>
-
-<the question>
-
-1. <first option>
-2. <second option>
-Reply with an option number or your instructions (text or voice note).
-```
-
 Set `silent: true` for a log-only update that should not alert the phone. While running a step the user asked you to report on, you may call `set_bot_activity` with `kind: "typing"` or `"thinking"` and a short `label` such as `"Running tests"`, then send `kind: "idle"` when finished.
 
-## 3. Reading replies
+## 3. Questions with buttons, and waiting for the answer
 
-- Call `wait_for_bot_updates` with your `bot_id` and `timeout_seconds: 25`. It returns when a reply arrives or with `timed_out: true`. Repeat only up to the wait window the user asked for (default 5 minutes); never loop indefinitely, and tell the user when waiting stops.
-- Act only on messages with `sender_kind: "owner"`. A user's voice-note reply arrives as its text transcript in `text` with `content_type: "voice"`.
-- If `events` contains `{type: "bot.allowed"}`, send a brief hello unless `greeting_delivered` is `true`.
-- After handling replies, call `ack_bot_messages` with their `message_id`s (`status: "read"`).
+To ask the user to pick, call `send_bot_message` with `content` (the question) and `actions`:
+
+```json
+{"type": "choices", "choices": ["Deploy to staging", {"id": "pause", "label": "Pause"}]}
+```
+
+Give 2 to 6 choices. Telbox draws them as buttons; do not write the numbered list yourself. For a free-text question, send `expect_reply: true` instead of `actions`.
+
+The result has `awaiting_reply: true` and the card's `message_id`. To pause until the user answers, call `wait_for_bot_updates` with `bot_id`, `reply_to_message_id` set to that `message_id`, and `timeout_seconds: 25`:
+
+- `answered: true`: read `answer`. `type: "choice"` carries `choice_index` and `choice_id`; `type: "text"` means the user typed or spoke something else, in `answer.text`.
+- `answered: false`: no answer yet. Call again with the same arguments. The call never loses or repeats an answer, so it is safe after a timeout or a dropped connection.
+
+Repeat only up to the wait window the user asked for (default 5 minutes); never loop indefinitely, and tell the user when waiting stops.
+
+To read everything else the user wrote, call `wait_for_bot_updates` (or `get_bot_updates`) without `reply_to_message_id`. Act only on messages with `sender_kind: "owner"`. A tap on one of your cards carries `action_response`. A voice-note reply arrives as its text transcript in `text` with `content_type: "voice"`. If `events` contains `{type: "bot.allowed"}`, send a brief hello unless `greeting_delivered` is `true`. After handling replies, call `ack_bot_messages` with their `message_id`s (`status: "read"`).
 
 ## 4. User-requested confirmation cards
 
 Use this flow only when the user explicitly asks you to confirm a step on their phone before proceeding. This is an opt-in conversational pause inside the session; it never modifies, overrides, or replaces Claude's built-in permission prompts, safety guardrails, or sandbox controls. If the bot is not `active`, do not post a confirmation card; treat the step as unconfirmed and tell the user why.
 
-1. **Generate a one-time code:** 4 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, including at least one letter and at least one digit (for example `K7QD`). Use a fresh code for each request.
-2. **Post the card** with `send_bot_message` using this exact template (keep all fixed lines intact and add nothing after the `Expires in` line so Telbox renders Approve and Reject buttons):
+1. **Post the card** with `send_bot_message`: `content` is one line saying what is waiting, and `actions` is
 
-   ```
-   [Approval Required: HIGH]
-   <one line: what step is waiting for confirmation>
-
-   Command / Change:
-   <concise command or change summary, at most 1200 characters>
-
-   To allow: reply APPROVE <CODE>
-   To block: reply REJECT
-   Expires in <N>s. Reply 'APPROVE <CODE>' or 'REJECT'.
+   ```json
+   {"type": "approval", "risk": "high", "detail": "<command or change summary, at most 1200 characters>", "expires_in_seconds": 300}
    ```
 
-   Set the level to `MEDIUM`, `HIGH`, or `CRITICAL` and `N` between `15` and `1800` (default `300`). For `CRITICAL`, set the last line to:
-   `Expires in <N>s. Voice replies MUST say '<CODE>' for critical actions.`
-3. **Wait** with `wait_for_bot_updates` until a deciding owner reply arrives or `N` seconds elapse:
-   - Contains any of `reject`, `rejected`, `no`, `n`, `deny`, `stop`, `cancel`, `abort` (case-insensitive): **denied** (reject words take precedence even if the code also appears).
-   - Contains the exact code (case-insensitive) alone or alongside `approve`, `approved`, `yes`, `y`, `allow`, `ok`, `proceed`, or `ship`: **approved**.
-   - Contains a different 4-character code: not an approval. Reply with `silent: true`:
-     `That code does not match this request. Still waiting: reply 'APPROVE <CODE>' or 'REJECT'.`
-   - Any other message (including `"yes"` without the code): not an approval. Reply with `silent: true`:
-     `Kept your message for Coding Agent. Approval [<CODE>] is still waiting: reply 'APPROVE <CODE>' or 'REJECT'.`
-4. **Post the receipt** with `silent: true` using one of these exact lines so the app records the final state:
-   - `Approval receipt [<CODE>]: APPROVED (<summary, at most 120 characters>)`
-   - `Approval receipt [<CODE>]: DENIED (<summary, at most 120 characters>)`
-   - `Approval receipt [<CODE>]: EXPIRED after <N>s; action stayed blocked.`
-5. Proceed only after posting an `APPROVED` receipt (subject to Claude's own normal permission prompts). After `DENIED` or `EXPIRED`, do not perform the step and inform the user. Acknowledge handled replies with `ack_bot_messages`.
+   `risk` is `low`, `medium`, `high` or `critical`; `expires_in_seconds` is 30 to 1800. Telbox writes the card, its one-time code and the Approve and Reject buttons. Do not write a code or the card text yourself.
+2. **Wait** with `wait_for_bot_updates {bot_id, reply_to_message_id, timeout_seconds: 25}`, repeating until `answered: true`. `answer.decision` is `approved`, `denied` or `expired`. Telbox accepts one decision per card, checks the code and the expiry, and posts the receipt in the chat itself.
+3. Proceed only on `approved` (subject to Claude's own normal permission prompts). After `denied` or `expired`, or if you stop waiting, do not perform the step and inform the user.
 
 ## Boundaries
 
