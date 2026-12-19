@@ -174,6 +174,14 @@ def parse_approval_reply(
     return "ambiguous", "Reply did not clearly approve or reject."
 
 
+
+def _device_label() -> str:
+    """This computer's name as its owner knows it (no domain suffix), at most 40 characters."""
+    import platform
+
+    return platform.node().split(".")[0].replace("-", " ").strip()[:40]
+
+
 class CheckinCoordinator:
     """Orchestrates bot setup, milestone check-ins, walkie synthesis, and approvals."""
 
@@ -251,6 +259,9 @@ class CheckinCoordinator:
                 "description": self.brand.description,
                 "avatar_image": img_payload,
                 "avatar_color": self.brand.avatar_color,
+                # Shown beside the bot's name ("Claude Code on Will's MacBook"); a label the
+                # server cannot show is dropped there.
+                "device_label": _device_label(),
             },
         )
         bot_id = str(reg["bot_id"])
@@ -385,7 +396,10 @@ class CheckinCoordinator:
         host = self.brand.key
         cfg_path = self.client.config_path
         bootstrapped = False
+        account_generation = routing.codex_account_generation(cfg_path) if host == "codex" else None
         while True:
+            if account_generation is not None and account_generation != routing.codex_account_generation(cfg_path):
+                return None
             got = routing.take_mailbox(host, waiter_id, config_path=cfg_path)
             if got:
                 return got[0]
@@ -406,6 +420,7 @@ class CheckinCoordinator:
                         cfg=self.client.config,
                         config_path=cfg_path,
                         workspace_dir=None,
+                        account_generation=account_generation,
                     )
                     bootstrapped = True
                     continue
@@ -442,6 +457,7 @@ class CheckinCoordinator:
                         cfg=self.client.config,
                         config_path=cfg_path,
                         workspace_dir=None,
+                        account_generation=account_generation,
                     )
 
     def _send_bot_message_compat(
@@ -495,6 +511,8 @@ class CheckinCoordinator:
         effective_mode: CheckinMode = (
             mode if mode in VALID_MODES else cfg.mode  # type: ignore[assignment]
         )
+        if self.brand.key == "antigravity" and VALID_MODES.index(effective_mode) > VALID_MODES.index(cfg.mode):
+            effective_mode = cfg.mode
         upgraded_from_silent = False
         if effective_mode == "silent" and expect_reply:
             # Never leave a coding agent blocked on a silent message that never alerted the user
@@ -604,7 +622,7 @@ class CheckinCoordinator:
 
         sent, stripped_fields = self._send_bot_message_compat(send_args)
         self._record_sent(sent, waiter_id)
-        if bot_status == "active" and cfg.live_activity_enabled:
+        if bot_status == "active" and cfg.live_activity_for(self.brand.key):
             explicit_rx = (reaction_emoji or "").strip()
             for entry in answered:
                 mid = str(entry.get("message_id") or "").strip()
@@ -939,9 +957,9 @@ def bridge_status_report(
         "inbound_wake_mode": cfg.inbound_wake_mode,
         "reply_fallback_conversation_id": routing.fallback_conversation(brand.key, config_path=config_path),
         "wait_timeout_seconds": cfg.wait_timeout_seconds,
-        "auto_stop_checkin": cfg.auto_stop_checkin,
-        "gate_destructive_commands": cfg.gate_destructive_commands,
-        "live_activity_enabled": cfg.live_activity_enabled,
+        "auto_stop_checkin": cfg.auto_stop_for(brand.key),
+        "gate_destructive_commands": cfg.remote_approval_for(brand.key),
+        "live_activity_enabled": cfg.live_activity_for(brand.key),
         "local_tts_backend": tts_backend,
         "tts_enabled": cfg.tts_enabled,
         "next_step": next_step,

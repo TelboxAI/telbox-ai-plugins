@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
   "displayName": "Telbox AI",
-  "version": "0.1.9",
+  "version": "0.1.12",
   "description": "When Antigravity needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
   "author": {
     "name": "Telbox",
@@ -23,6 +23,6 @@
   "suggestedPrompts": [
     "Connect my Telbox AI account",
     "Send a summary of this chat to my Telbox",
-    "Switch Telbox AI to walkie mode for this workspace"
+    "Show me where to turn on Walkie mode in the Telbox panel"
   ]
 }

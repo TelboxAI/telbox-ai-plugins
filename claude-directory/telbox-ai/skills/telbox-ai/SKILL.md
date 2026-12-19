@@ -15,8 +15,8 @@ If any tool reports that authentication is required, ask the user to run `/mcp`,
 ## 1. Bot setup
 
 - Once per session (when the user asks to use Telbox), call `list_my_bots`.
-- If an active bot already exists on this connection (for example `Coding Agent` or an existing `Claude Code` bot), reuse its `bot_id`.
-- Otherwise call `register_bot` with `name: "Coding Agent"`, a concise one-line `description`, and `device_label` set to the real name of this device when you know it (for example `Will's MacBook`); Telbox shows it beside the bot's name. Registering the same name again returns the same bot.
+- If an active bot already exists on this connection (for example `Claude Code` or `Coding Agent`), reuse its `bot_id`.
+- Otherwise call `register_bot` with `name: "Claude Code"`, a concise one-line `description`, and `device_label` set to the real name of this device when you know it (for example `Will's MacBook`); Telbox shows it beside the bot's name. Registering the same name again returns the same bot.
 - The user's sign-in already approved this connection's first bot, so it is normally `active` at once: send the first message straight away. A picture is optional; never ask the user for one and never delay a message for it.
 - If `status` is `"pending"` (a second bot, or one the user removed earlier), tell the user to open Telbox on their phone and tap **Allow** on the bot request, then re-check with `list_my_bots`. Do not rely on a pending bot for check-ins or confirmations.
 - If `status` is `"declined"` or `"revoked"`, stop and tell the user they can re-enable the bot in Telbox under **Settings -> Connected apps**. Do not register a replacement bot under a different name.

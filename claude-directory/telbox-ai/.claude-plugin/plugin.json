@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
   "displayName": "Telbox AI",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Send milestone updates from Claude to the Telbox app on your phone, read your replies in its dedicated bot chat, and wait for your confirmation on steps you choose.",
   "author": {
     "name": "Telbox",

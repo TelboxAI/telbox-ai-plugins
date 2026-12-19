@@ -14,7 +14,7 @@ This plugin packages a skill plus a remote Streamable HTTP MCP connection to `ht
 
 1. Install the **Telbox AI** plugin, then open `/mcp` in Claude Code and select **telbox** (or connect **telbox** in your Claude client settings).
 2. Your browser opens Telbox to sign in and review the requested OAuth scopes (`bots:manage`, `bot_messages:write`, `bot_messages:read`). Select **Allow** to connect.
-3. Ask Claude to send a check-in on Telbox. The first time Claude registers its bot (`Coding Agent`), Telbox prompts you on your phone to allow that bot. Tap **Allow** in Telbox to activate its dedicated chat.
+3. Ask Claude to send a check-in on Telbox. Claude registers its bot (`Claude Code`) and its dedicated chat appears in Telbox at once: allowing the connection in step 2 already approved it.
 
 ## Example prompts
 
