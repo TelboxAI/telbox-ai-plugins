@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import re
 import secrets
 import time
@@ -175,10 +176,22 @@ def parse_approval_reply(
 
 
 
+@functools.lru_cache(maxsize=1)
 def _device_label() -> str:
-    """This computer's name as its owner knows it (no domain suffix), at most 40 characters."""
+    """This computer's name as its owner knows it, at most 40 characters. On a Mac that is the
+    name in System Settings ("Will's MacBook Pro"), not the network host name
+    ("Wills-MacBook-Pro-7.local")."""
     import platform
+    import subprocess
+    import sys
 
+    if sys.platform == "darwin":
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            name = subprocess.run(
+                ["scutil", "--get", "ComputerName"], capture_output=True, text=True, timeout=2, check=True
+            ).stdout.strip()
+            if name:
+                return name[:40]
     return platform.node().split(".")[0].replace("-", " ").strip()[:40]
 
 
@@ -237,6 +250,8 @@ class CheckinCoordinator:
             and cached.get("bot_id")
             and cached.get("status") == "active"
             and cached.get("avatar_sha") == current_sha
+            # A bot cached before the device name existed registers once more to send it.
+            and cached.get("device_label") == _device_label()
         ):
             # Known active bot: no register round-trip per check-in. A revoked or deleted
             # bot surfaces on send (bot_revoked / bot_not_found), which drops this cache.
@@ -284,6 +299,7 @@ class CheckinCoordinator:
             "status": status,
             "thread_id": str(thread_id or ""),
             "avatar_sha": current_sha,
+            "device_label": _device_label(),
         }
         if status != "active":
             desired_cache["checked_at"] = str(int(time.time()))
