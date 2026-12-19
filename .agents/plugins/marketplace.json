@@ -8,7 +8,7 @@
       "name": "telbox-ai",
       "source": {
         "source": "local",
-        "path": "./telbox-ai"
+        "path": "./codex/telbox-ai"
       },
       "policy": {
         "installation": "AVAILABLE",
