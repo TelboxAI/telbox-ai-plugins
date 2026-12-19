@@ -12,3 +12,4 @@ Connects Claude Code to your **Telbox** app as a dedicated **Claude Code** Conne
 - **`telbox_configure_checkin`**: Switch modes (`silent`, `card`, `walkie`), toggle `auto_stop_checkin` (end-of-turn phone continuation via `Stop` hook), or toggle `gate_destructive_commands` (`PreToolUse` Bash approval gate).
 - **`telbox_checkin`**: Post major milestone updates (`milestone`, `summary`, optional `question`, optional `options`, `expect_reply`).
 - **`telbox_request_approval`**: Require out-of-band confirmation (`APPROVE <4-char-code>` or `REJECT`) on Telbox before high-blast-radius operations.
+- **`telbox_draft_message`**: Prepare a draft for one of the user's own Telbox chats, only when they ask. Nothing is sent: they approve, edit or reject it in Telbox. It works only for chats they picked for this bot (Telbox: Settings, Connected apps, this bot, Draft messages); call it with no arguments to list them.

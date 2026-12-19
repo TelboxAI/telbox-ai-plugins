@@ -331,6 +331,33 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "telbox_draft_message",
+        "description": (
+            "Prepare a draft message for one of the user's own Telbox chats. Nothing is sent: the "
+            "user approves, edits or rejects the draft in Telbox, and it goes out as their "
+            "message. Works only for chats the user picked for this bot (Telbox: Settings, "
+            "Connected apps, this bot, Draft messages). Call with no arguments to list those "
+            "chats. You cannot read the chats. Use only when the user asks you to draft a message."
+        ),
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "chat": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Title or thread_id of one of the listed chats.",
+                },
+                "content": {
+                    "type": "string",
+                    "maxLength": 8192,
+                    "description": "The draft text, written as the user would send it.",
+                },
+            },
+        },
+    },
     # App-only UI action handlers (hidden from LLM; called only from isolated ui:// iframe)
     {
         "name": "telbox_app_start_device_auth",
@@ -1147,6 +1174,12 @@ class LocalBridgeMCPServer:
                     ),
                 )
                 return _tool_result(out)
+
+            if name == "telbox_draft_message":
+                out = self._coordinator().draft_message(
+                    content=str(args.get("content") or ""), chat=str(args.get("chat") or "")
+                )
+                return _tool_result(out, is_error="error" in out)
 
             if name == "telbox_request_approval":
                 action_summary = str(args.get("action_summary") or "").strip()

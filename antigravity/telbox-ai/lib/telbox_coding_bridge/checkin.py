@@ -698,6 +698,37 @@ class CheckinCoordinator:
 
         return result
 
+    def draft_message(self, *, content: str = "", chat: str = "") -> dict[str, Any]:
+        """Prepare a draft for one of the chats the owner picked for this bot. Nothing is sent:
+        the owner approves, edits or rejects it in Telbox. With no ``chat`` (or one that does
+        not match exactly one picked chat) it returns the chats instead."""
+        bot = self.ensure_bot()
+        bot_id = str(bot["bot_id"])
+        if bot.get("status") != "active":
+            return {"error": "bot_not_active", "message": f"Telbox bot '{self.bot_name}' is not active yet."}
+        bots = self.client.call_tool("list_my_bots", {}).get("bots") or []
+        chats = next((b.get("draft_chats") or [] for b in bots if b.get("bot_id") == bot_id), [])
+        want = chat.strip()
+        picked = [c for c in chats
+                  if want and (c.get("thread_id") == want or str(c.get("title", "")).casefold() == want.casefold())]
+        if len(picked) != 1 or not content.strip():
+            return {
+                "draft_chats": chats,
+                "message": (
+                    "Pass chat (one of these titles or thread_ids) and content."
+                    if chats else
+                    "The user has not picked any chats for drafts. They choose them in Telbox: "
+                    "Settings, Connected apps, this bot, Draft messages."
+                ),
+            }
+        out = self.client.call_tool("send_bot_message", {
+            "bot_id": bot_id,
+            "content": content,
+            "draft_for_thread_id": picked[0]["thread_id"],
+            "client_message_id": f"draft-{uuid4().hex[:24]}",
+        })
+        return {**out, "chat": picked[0].get("title")}
+
     def request_approval(
         self,
         *,

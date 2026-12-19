@@ -35,6 +35,7 @@ If several Codex chats have sent updates, use **Reply** on the message you want 
 - `telbox_configure_checkin`: choose silent, card or walkie check-ins.
 - `telbox_checkin`: post a milestone, optionally waiting for your reply.
 - `telbox_request_approval`: hold a risky step until you approve it on your phone.
+- `telbox_draft_message`: prepare a draft for a chat you picked; nothing is sent until you approve it in Telbox.
 
 ## Data
 
