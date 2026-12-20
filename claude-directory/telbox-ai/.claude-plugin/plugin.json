@@ -1,8 +1,8 @@
 {
   "name": "telbox-ai",
   "displayName": "Telbox AI",
-  "version": "0.3.1",
-  "description": "Send milestone updates from Claude to the Telbox app on your phone, read your replies in its dedicated bot chat, and wait for your confirmation on steps you choose.",
+  "version": "0.3.2",
+  "description": "Send milestone updates from Claude to the Telbox app on your phone, read your replies in its dedicated bot chat, and wait for your confirmation on steps you choose. With Telbox Plus, Claude can ring your phone when it is stuck waiting for your answer.",
   "author": {
     "name": "Telbox",
     "email": "support@telbox.ai",

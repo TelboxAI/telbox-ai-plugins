@@ -27,6 +27,9 @@ This plugin packages a skill plus a remote Streamable HTTP MCP connection to `ht
 3. **User-requested confirmation before a step:**
    > Draft the release notes first. Before tagging the release, send a confirmation card to my phone on Telbox and wait for my Approve or Reject reply.
 
+4. **Ring me if the card waits:**
+   > Before deploying, send me an approval card on Telbox. If I have not answered in 2 minutes, ring my phone about it.
+
 Confirmation cards are an explicit, user-requested conversational pause inside the skill workflow. They never modify, override, or bypass Claude's built-in permission prompts, safety guardrails, or sandbox controls.
 
 ## What it does
@@ -34,6 +37,7 @@ Confirmation cards are an explicit, user-requested conversational pause inside t
 - **Check-ins**: posts concise milestone updates or numbered choice cards to the bot's dedicated chat in Telbox when you ask.
 - **Replies**: reads your tapped card choice, typed message, or transcribed voice note in that bot chat only while Claude is actively waiting for your reply.
 - **Confirmations**: posts a one-time confirmation code card when you ask Claude to wait for phone confirmation before a step, then records an explicit receipt (`APPROVED`, `DENIED`, or `EXPIRED`).
+- **Rings (Telbox Plus, Telbox 2.2 or later)**: when Claude is stuck waiting on one of those cards, it can ring your phone with a Telbox call. Answer, and a voice reads the card to you: answer by voice, or tap for high and critical approvals. It rings only if you turned on **Can ring me** for this bot in Telbox (**Settings -> Connected apps**), for the risk levels and quiet hours you chose. A missed call leaves the card in the chat.
 
 [Documentation and local bridge options](https://telbox.ai/integrations/coding-bridge/?utm_source=claude_directory&utm_medium=marketplace&utm_campaign=coding_agents#install).
 
@@ -46,7 +50,7 @@ Confirmation cards are an explicit, user-requested conversational pause inside t
 
 ## Data and privacy
 
-The plugin sends only the milestone summaries, confirmation cards, and status labels needed for the Telbox updates you request, and reads only replies from the bot's dedicated chat in your Telbox account. It does not read other Telbox chats, does not run in the background, and does not read Claude's memory, chat history, or unrelated files. Your Claude client manages the OAuth token in its own credential store. Disconnect at any time in Telbox under **Settings -> Connected apps** or by removing the plugin.
+The plugin sends only the milestone summaries, confirmation cards, and status labels needed for the Telbox updates you request, and reads only replies from the bot's dedicated chat in your Telbox account. It does not read other Telbox chats, does not run in the background, and does not read Claude's memory, chat history, or unrelated files. If you answer a ring, the Telbox app sends the card's text and what you say on the call to our AI provider, Google (Gemini API), so the voice can talk with you. Your Claude client manages the OAuth token in its own credential store. Disconnect at any time in Telbox under **Settings -> Connected apps** or by removing the plugin.
 
 - Privacy policy: https://telbox.ai/privacy/
 - Terms of service: https://telbox.ai/terms/

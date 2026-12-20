@@ -1,12 +1,12 @@
 ---
 name: telbox-ai
-description: Send milestone updates to the user's phone through the Telbox app, read their replies from a dedicated bot chat, and wait for their phone confirmation on steps they explicitly ask you to hold. Use only when the user asks to be kept updated on Telbox, check for their Telbox reply, or wait for their confirmation on Telbox.
+description: Send milestone updates to the user's phone through the Telbox app, read their replies from a dedicated bot chat, wait for their phone confirmation on steps they explicitly ask you to hold, and ring their phone about a card you are blocked on if they allowed it. Use only when the user asks to be kept updated on Telbox, check for their Telbox reply, or wait for their confirmation on Telbox.
 ---
 
 # Telbox AI
 
-The `telbox` remote MCP server (`https://api.telbox.ai/mcp`) provides a dedicated bot chat in the user's Telbox app. You post only as that bot, never as the user, using these 9 interactive tools:
-`register_bot`, `list_my_bots`, `send_bot_message`, `wait_for_bot_updates`, `get_bot_updates`, `ack_bot_messages`, `react_bot_message`, `set_bot_activity`, and `update_bot`.
+The `telbox` remote MCP server (`https://api.telbox.ai/mcp`) provides a dedicated bot chat in the user's Telbox app. You post only as that bot, never as the user, using these 10 interactive tools:
+`register_bot`, `list_my_bots`, `send_bot_message`, `wait_for_bot_updates`, `get_bot_updates`, `ack_bot_messages`, `react_bot_message`, `ring_owner`, `set_bot_activity`, and `update_bot`.
 
 Invoke these tools only when the user explicitly asks in the current conversation to send updates, check for replies, or request a confirmation on Telbox. Nothing runs in the background: you only read replies when calling `wait_for_bot_updates` or `get_bot_updates`.
 
@@ -64,6 +64,14 @@ Use this flow only when the user explicitly asks you to confirm a step on their 
    `risk` is `low`, `medium`, `high` or `critical`; `expires_in_seconds` is 30 to 1800. Telbox writes the card, its one-time code and the Approve and Reject buttons. Do not write a code or the card text yourself.
 2. **Wait** with `wait_for_bot_updates {bot_id, reply_to_message_id, timeout_seconds: 25}`, repeating until `answered: true`. `answer.decision` is `approved`, `denied` or `expired`. Telbox accepts one decision per card, checks the code and the expiry, and posts the receipt in the chat itself.
 3. Proceed only on `approved` (subject to Claude's own normal permission prompts). After `denied` or `expired`, or if you stop waiting, do not perform the step and inform the user.
+
+## 5. Ringing the user's phone about a waiting card
+
+When you are blocked on a card from section 3 or 4 and the user asked you to reach them, or would clearly want to be interrupted, call `ring_owner` with `bot_id` and the card's `message_id`. Ring once per card, never for a plain update.
+
+- Telbox rings the phone only if the user turned on **Can ring me** for this bot, for the card's risk level (choice cards and questions count as `medium`) and outside their quiet hours. It needs Telbox Plus.
+- On the call, a voice reads the card and the user answers by voice or by tapping it (high and critical approvals need a tap). Keep calling `wait_for_bot_updates` on the card exactly as before; the answer arrives the same way.
+- Any refusal (for example `ring_not_enabled`, `ring_not_allowed_for_risk`, `owner_quiet_hours` or `bot_ring_requires_upgrade`) leaves the card in the chat. Do not retry the ring; keep waiting or tell the user.
 
 ## Boundaries
 
