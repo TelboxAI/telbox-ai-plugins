@@ -34,12 +34,16 @@ If several Codex chats have sent updates, use **Reply** on the message you want 
 - `telbox_connect`, `telbox_status`: sign in and check the connection.
 - `telbox_configure_checkin`: choose silent, card or walkie check-ins.
 - `telbox_checkin`: post a milestone, optionally waiting for your reply.
-- `telbox_request_approval`: hold a risky step until you approve it on your phone.
+- `telbox_request_approval`: hold a risky step until you approve it on your phone. With `ring: true` it can also ring you (below).
 - `telbox_draft_message`: prepare a draft for a chat you picked; nothing is sent until you approve it in Telbox.
+
+## Rings (Telbox Plus, Telbox 2.2 or later)
+
+When Codex is stuck waiting for your approval, it can ring your phone with a Telbox call. Answer, and an AI voice reads the request to you: approve low- and medium-risk steps by voice, and tap to approve high and critical ones. It rings only if you turned on **Can ring me** for this agent in Telbox (**Settings → Connected apps**), for the risk levels and quiet hours you chose. A missed call leaves the request in the chat.
 
 ## Data
 
-The plugin sends the check-ins, approval requests and replies you see in the chat to your Telbox account at `api.telbox.ai`. It stores its sign-in token in `~/.config/telbox-coding/` with owner-only permissions. Privacy policy: https://telbox.ai/privacy. Terms: https://telbox.ai/terms.
+The plugin sends the check-ins, approval requests and replies you see in the chat to your Telbox account at `api.telbox.ai`. When you answer a ring, the request's text and what you say on the call go to our AI provider, Google (Gemini API), so the voice can talk with you. It stores its sign-in token in `~/.config/telbox-coding/` with owner-only permissions. Privacy policy: https://telbox.ai/privacy. Terms: https://telbox.ai/terms.
 
 ## Recover a saved phone reply
 

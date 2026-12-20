@@ -328,6 +328,15 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                     "maximum": 1800,
                     "default": 300,
                 },
+                "ring": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "Also ring the user's phone with a Telbox call about this approval. Use only "
+                        "when you are blocked and the user would want to be interrupted; it rings "
+                        "only if the user switched on Can ring me for this bot in Telbox."
+                    ),
+                },
             },
         },
     },
@@ -1203,6 +1212,7 @@ class LocalBridgeMCPServer:
                         and not isinstance(args.get("ttl_seconds"), bool)
                         else 300
                     ),
+                    ring=args.get("ring") is True,
                 )
                 return _tool_result(out, is_error=out.get("decision") != "approved")
 

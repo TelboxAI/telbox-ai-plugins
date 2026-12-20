@@ -26,6 +26,11 @@ Open the **Antigravity** conversation in Telbox and tap **Summarize** on the car
 - **Card**: Sends a milestone card with choices you can tap on your phone.
 - **Walkie**: When you select Walkie in the Telbox panel, it makes a short spoken briefing on your computer and sends it with the written summary. Tap play in Telbox to hear it.
 
+## Phone approvals and rings
+
+- **Approvals**: ask Antigravity to check with you before a deploy or another risky step. Approve or reject the card in Telbox.
+- **Rings (Telbox Plus, Telbox 2.2 or later)**: when Antigravity is stuck waiting for your approval, it can ring your phone with a Telbox call. Answer, and an AI voice reads the request to you: approve low- and medium-risk steps by voice, and tap to approve high and critical ones. It rings only if you turned on **Can ring me** for this agent in Telbox (**Settings → Connected apps**), for the risk levels and quiet hours you chose. A missed call leaves the request in the chat. When you answer, the request's text and what you say on the call go to our AI provider, Google (Gemini API).
+
 ## Live activity
 
 Live activity is off by default. You can enable it from the Telbox panel. After a phone reply reaches its Antigravity chat, Telbox can show short status labels like “Running tests” for that chat. Read receipts still work with live activity off. Automatic end-of-turn check-ins are a separate setting and start off.

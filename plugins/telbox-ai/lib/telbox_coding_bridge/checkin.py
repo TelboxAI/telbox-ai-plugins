@@ -752,6 +752,7 @@ class CheckinCoordinator:
         command_or_diff: str,
         risk_level: str = "high",
         ttl_seconds: int = 300,
+        ring: bool = False,
     ) -> dict[str, Any]:
         """Request explicit owner approval on Telbox before a high-blast-radius action."""
         norm_risk = risk_level if risk_level in ("medium", "high", "critical") else "high"
@@ -769,6 +770,8 @@ class CheckinCoordinator:
         snippet = command_or_diff.strip()
         if len(snippet) > 1200:
             snippet = snippet[:1200] + "\n... (truncated)"
+        if ring:
+            return self._ring_approval(bot_id, action_summary.strip(), snippet[:1200], norm_risk, max(30, ttl))
 
         voice_note = (
             f"Voice replies MUST say '{code}' for critical actions."
@@ -878,6 +881,53 @@ class CheckinCoordinator:
             "decision": "expired",
             "reason": f"Timed out after {ttl}s without owner approval; action blocked.",
             "confirmation_code": code,
+        }
+
+    def _ring_approval(self, bot_id: str, summary: str, detail: str, risk: str, ttl: int) -> dict[str, Any]:
+        """Approval that may ring the owner's phone: the server tracks the card (its code never
+        reaches this agent), rings if the owner allows it for this bot, and decides the answer."""
+        sent = self.client.call_tool(
+            "send_bot_message",
+            {
+                "bot_id": bot_id,
+                "content": summary,
+                "actions": {"type": "approval", "risk": risk, "detail": detail, "expires_in_seconds": ttl},
+                "client_message_id": f"approval-ring-{uuid4().hex[:16]}",
+            },
+        )
+        card = str(sent.get("message_id") or "")
+        try:
+            rang: dict[str, Any] = self.client.call_tool("ring_owner", {"bot_id": bot_id, "message_id": card})
+        except RemoteMCPError as err:
+            # Not allowed, quiet hours, free plan...: the card still waits in the chat.
+            rang = {"rang": False, "reason": err.code}
+        deadline = time.monotonic() + float(ttl) + 5
+        while time.monotonic() < deadline:
+            wait = {"bot_id": bot_id, "reply_to_message_id": card,
+                    "timeout_seconds": max(1, min(25, int(deadline - time.monotonic())))}
+            try:
+                out = self.client.call_tool("wait_for_bot_updates", wait, timeout=40.0)
+            except RemoteMCPError as err:
+                # Other readers on this account can use up the read budget: wait, never fail.
+                if not _is_rate_limited(err):
+                    raise
+                time.sleep(min(RATE_LIMIT_WAIT_SECONDS, max(0.0, deadline - time.monotonic())))
+                continue
+            if out.get("answered"):
+                answer = out.get("answer") or {}
+                decision = {"approved": "approved", "expired": "expired"}.get(str(answer.get("decision")), "denied")
+                return {
+                    "decision": decision,
+                    "reason": f"Owner answered on Telbox ({answer.get('decision')}).",
+                    "reply_message_id": answer.get("reply_message_id"),
+                    "message_id": card,
+                    "ring": rang,
+                }
+        return {
+            "decision": "expired",
+            "reason": f"Timed out after {ttl}s without owner approval; action blocked.",
+            "message_id": card,
+            "ring": rang,
         }
 
     def ack_messages(

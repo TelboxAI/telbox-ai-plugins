@@ -1,24 +1,18 @@
 #!/usr/bin/env sh
-# Portable launcher for Claude Code plugin hooks and MCP stdio server.
+# Run the bundled bridge without importing from the caller's workspace.
 set -eu
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-if [ -n "${TELBOX_CODING_BRIDGE_ROOT:-}" ] && [ -d "${TELBOX_CODING_BRIDGE_ROOT}/telbox_coding_bridge" ]; then
-  BRIDGE_ROOT="${TELBOX_CODING_BRIDGE_ROOT}"
-elif [ -d "${SCRIPT_DIR}/../lib/telbox_coding_bridge" ]; then
-  # Marketplace package: the bridge is vendored next to bin/.
-  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../lib" && pwd)"
-elif [ -d "${SCRIPT_DIR}/../../../telbox_coding_bridge" ]; then
-  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../.." && pwd)"
-elif [ -d "${SCRIPT_DIR}/../../../../telbox_coding_bridge" ]; then
-  BRIDGE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../../.." && pwd)"
-else
-  BRIDGE_ROOT=""
+plugin_root="$(dirname -- "$(dirname -- "$0")")"
+bridge_lib="${plugin_root}/lib"
+if [ ! -f "${bridge_lib}/telbox_coding_bridge/__main__.py" ]; then
+    printf '%s\n' 'The Telbox plugin is missing its bundled bridge. Reinstall it from the marketplace.' >&2
+    exit 1
 fi
 
-if [ -n "${BRIDGE_ROOT}" ]; then
-  PYTHONPATH="${BRIDGE_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
-  export PYTHONPATH
-fi
+exec "${PYTHON_BIN:-python3}" -I -B -c '
+import runpy
+import sys
 
-exec "${PYTHON_BIN:-python3}" -m telbox_coding_bridge "$@"
+sys.path.insert(0, sys.argv.pop(1))
+runpy.run_module("telbox_coding_bridge", run_name="__main__", alter_sys=True)
+' "$bridge_lib" "$@"
