@@ -29,7 +29,12 @@ from telbox_coding_bridge.activity import (
     load_live_activity,
     record_live_activity,
 )
-from telbox_coding_bridge.checkin import CheckinCoordinator, _is_rate_limited
+from telbox_coding_bridge.checkin import (
+    CARD_WAIT_QUICK_RETRIES,
+    CheckinCoordinator,
+    _is_rate_limited,
+    card_wait_retry_seconds,
+)
 from telbox_coding_bridge import rewake, routing
 from telbox_coding_bridge.config import (
     default_config_path,
@@ -1201,8 +1206,15 @@ class InboundReplyRelay:
                 handled.append(out)
         return handled
 
+    def _card_wait_live(self) -> bool:
+        try:
+            return routing.has_waiters(self.host_kind, config_path=self.config_path)
+        except Exception:
+            return False  # the relay loop must outlive an unreadable routing file
+
     def _run_loop(self) -> None:
         backoff = RATE_LIMIT_BACKOFF_SECONDS
+        limited = 0  # rate limits in a row
         while not self._stop.is_set():
             started = time.monotonic()
             delay = self._poll_interval
@@ -1210,10 +1222,16 @@ class InboundReplyRelay:
                 handled = self.poll_once(use_long_poll=True)
             except Exception as error:
                 if isinstance(error, RemoteMCPError) and _is_rate_limited(error):
-                    delay = max(delay, backoff)
-                    backoff = min(60.0, backoff * 2)
+                    limited += 1
+                    if limited <= CARD_WAIT_QUICK_RETRIES and self._card_wait_live():
+                        # A check-in or approval is blocked on the owner's reply: read again soon.
+                        delay = card_wait_retry_seconds(limited)
+                    else:
+                        delay = max(delay, backoff)
+                        backoff = min(60.0, backoff * 2)
             else:
                 backoff = RATE_LIMIT_BACKOFF_SECONDS
+                limited = 0
                 if self._long_poll_supported:
                     # Empty early returns (including signed-out or pending bots)
                     # must not spin. A real reply can be followed by another.

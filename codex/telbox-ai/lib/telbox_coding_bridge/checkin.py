@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import random
 import re
 import secrets
 import time
@@ -33,6 +34,11 @@ _REJECT_WORDS = frozenset({"reject", "rejected", "no", "n", "deny", "stop", "can
 
 
 RATE_LIMIT_WAIT_SECONDS = 15.0
+# A check-in or approval the agent is blocked on retries a rate-limited read this many times
+# in a row after 2 to 3 s (the read budget refills one call every 10 s) before the wait above.
+CARD_WAIT_QUICK_RETRIES = 4
+# An approval card that has waited this long with no answer rings the owner's phone, once.
+RING_AFTER_SECONDS = 60.0
 # A bot waiting for the owner's Allow is registered again at most this often.
 PENDING_RECHECK_SECONDS = 300.0
 
@@ -47,6 +53,18 @@ def _recently_checked(cached: dict[str, Any]) -> bool:
 
 def _is_rate_limited(err: RemoteMCPError) -> bool:
     return err.code in ("rate_limited", "group_rate_limited") or err.status == 429
+
+
+def card_wait_retry_seconds(limited: int) -> float:
+    """How long a card wait pauses after its ``limited``-th rate limit in a row."""
+    return random.uniform(2.0, 3.0) if limited <= CARD_WAIT_QUICK_RETRIES else RATE_LIMIT_WAIT_SECONDS
+
+
+def _is_schema_refusal(err: RemoteMCPError) -> bool:
+    """An older server refusing a field it does not know."""
+    return err.code in ("-32602", "invalid_argument", "invalid_params") or (
+        "Additional properties" in err.message or "unexpected" in err.message
+    )
 
 
 def mint_confirmation_code(length: int = 4) -> str:
@@ -382,10 +400,27 @@ class CheckinCoordinator:
         if waiter_id:
             routing.attach_waiter_message(self.brand.key, waiter_id, mid, config_path=self.client.config_path)
 
-    def _finish_waiter(self, waiter_id: str) -> None:
+    def _finish_waiter(self, waiter_id: str, answer_id: str | None = None) -> None:
         """Unregister; a reply that reached the mailbox after we stopped reading is held
-        for this conversation instead of being lost."""
-        for msg in routing.unregister_waiter(self.brand.key, waiter_id, config_path=self.client.config_path):
+        for this conversation instead of being lost. ``answer_id`` is the reply the server
+        took as a tracked card's answer: it is never handed on as an instruction."""
+        host, cfg_path = self.brand.key, self.client.config_path
+        taken: list[dict[str, Any]] = []
+        if answer_id and routing.claim_message(host, answer_id, config_path=cfg_path):
+            # This wait took the answer before the relay read it: the relay now skips it.
+            routing.owe_read_receipts(host, [answer_id], config_path=cfg_path)
+        elif answer_id:
+            # The relay claimed the answer first: let it reach this mailbox before it closes,
+            # or the relay would hand it to the conversation.
+            until = time.monotonic() + 2.0
+            while True:
+                taken += routing.take_mailbox(host, waiter_id, config_path=cfg_path, take_all=True)
+                if any(m.get("message_id") == answer_id for m in taken) or time.monotonic() >= until:
+                    break
+                time.sleep(0.05)
+        for msg in taken + routing.unregister_waiter(host, waiter_id, config_path=cfg_path):
+            if answer_id and msg.get("message_id") == answer_id:
+                continue
             routing.enqueue_reply(
                 self.brand.key,
                 text=str(msg.get("text") or ""),
@@ -412,6 +447,7 @@ class CheckinCoordinator:
         host = self.brand.key
         cfg_path = self.client.config_path
         bootstrapped = False
+        limited = 0  # rate limits in a row
         account_generation = routing.codex_account_generation(cfg_path) if host == "codex" else None
         while True:
             if account_generation is not None and account_generation != routing.codex_account_generation(cfg_path):
@@ -458,11 +494,13 @@ class CheckinCoordinator:
                     res = self.client.call_tool("get_bot_updates", {"bot_id": bot_id, "limit": 20})
             except RemoteMCPError as err:
                 # Several waits reading at once can exceed the read budget; that is a reason
-                # to wait longer, never to fail the check-in or approval that is waiting.
+                # to wait, never to fail the check-in or approval that is waiting.
                 if not _is_rate_limited(err):
                     raise
-                time.sleep(min(RATE_LIMIT_WAIT_SECONDS, max(0.0, deadline - time.monotonic())))
+                limited += 1
+                time.sleep(min(card_wait_retry_seconds(limited), max(0.0, deadline - time.monotonic())))
                 continue
+            limited = 0
             for msg in res.get("messages") or []:
                 if isinstance(msg, dict) and msg.get("sender_kind") == "owner":
                     _handle_guarded(
@@ -496,10 +534,7 @@ class CheckinCoordinator:
                     payload["bot_id"] = refreshed_id
                     return self.client.call_tool("send_bot_message", payload), []
             phase1_fields = [k for k in ("silent", "voice_audio") if k in payload]
-            is_schema_refusal = err.code in ("-32602", "invalid_argument", "invalid_params") or (
-                "Additional properties" in err.message or "unexpected" in err.message
-            )
-            if phase1_fields and is_schema_refusal:
+            if phase1_fields and _is_schema_refusal(err):
                 fallback = {k: v for k, v in payload.items() if k not in ("silent", "voice_audio")}
                 return self.client.call_tool("send_bot_message", fallback), phase1_fields
             raise
@@ -770,8 +805,23 @@ class CheckinCoordinator:
         snippet = command_or_diff.strip()
         if len(snippet) > 1200:
             snippet = snippet[:1200] + "\n... (truncated)"
-        if ring:
-            return self._ring_approval(bot_id, action_summary.strip(), snippet[:1200], norm_risk, max(30, ttl))
+        clip = None
+        if self.client.config.mode == "walkie" and not ring:
+            clip = self._tts_fn(
+                f"Approval needed for {norm_risk} risk action: {action_summary.strip()}. "
+                f"Reply approve { ' '.join(code) } or reject in Telbox.",
+                preferred_voice=self.client.config.tts_voice,
+                enabled=self.client.config.tts_enabled,
+            )
+        # shortcut: a spoken walkie card is not server-tracked (the server refuses actions with
+        # voice_audio), so it never rings; upgrade when the server takes both in one message.
+        if not isinstance(clip, WalkieClip):
+            tracked = self._tracked_approval(
+                bot_id, action_summary.strip(), snippet[:1200], norm_risk, max(30, ttl),
+                ring_after=0.0 if ring else RING_AFTER_SECONDS,
+            )
+            if tracked is not None:
+                return tracked
 
         voice_note = (
             f"Voice replies MUST say '{code}' for critical actions."
@@ -796,15 +846,8 @@ class CheckinCoordinator:
             "content": card,
             "client_message_id": f"approval-{code}-{uuid4().hex[:16]}",
         }
-        if self.client.config.mode == "walkie":
-            clip = self._tts_fn(
-                f"Approval needed for {norm_risk} risk action: {action_summary.strip()}. "
-                f"Reply approve { ' '.join(code) } or reject in Telbox.",
-                preferred_voice=self.client.config.tts_voice,
-                enabled=self.client.config.tts_enabled,
-            )
-            if isinstance(clip, WalkieClip):
-                send_args["voice_audio"] = clip.to_mcp_voice_audio()
+        if isinstance(clip, WalkieClip):
+            send_args["voice_audio"] = clip.to_mcp_voice_audio()
 
         waiter_id = routing.register_waiter(
             self.brand.key,
@@ -883,52 +926,88 @@ class CheckinCoordinator:
             "confirmation_code": code,
         }
 
-    def _ring_approval(self, bot_id: str, summary: str, detail: str, risk: str, ttl: int) -> dict[str, Any]:
-        """Approval that may ring the owner's phone: the server tracks the card (its code never
-        reaches this agent), rings if the owner allows it for this bot, and decides the answer."""
-        sent = self.client.call_tool(
-            "send_bot_message",
-            {
-                "bot_id": bot_id,
-                "content": summary,
-                "actions": {"type": "approval", "risk": risk, "detail": detail, "expires_in_seconds": ttl},
-                "client_message_id": f"approval-ring-{uuid4().hex[:16]}",
-            },
+    def _tracked_approval(
+        self, bot_id: str, summary: str, detail: str, risk: str, ttl: int, *, ring_after: float
+    ) -> dict[str, Any] | None:
+        """Approval on a card the server tracks: the server mints the code (it never reaches
+        this agent), decides the answer and posts the one receipt. ``ring_after`` seconds into
+        the wait the owner's phone is rung, once, if the owner allows that for this bot and risk.
+        None when the server is too old to track cards: the caller sends a plain card."""
+        waiter_id = routing.register_waiter(
+            self.brand.key,
+            conversation_id=self.conversation_id,
+            ttl_seconds=float(ttl),
+            config_path=self.client.config_path,
         )
-        card = str(sent.get("message_id") or "")
+        answer_id: str | None = None
         try:
-            rang: dict[str, Any] = self.client.call_tool("ring_owner", {"bot_id": bot_id, "message_id": card})
-        except RemoteMCPError as err:
-            # Not allowed, quiet hours, free plan...: the card still waits in the chat.
-            rang = {"rang": False, "reason": err.code}
-        deadline = time.monotonic() + float(ttl) + 5
-        while time.monotonic() < deadline:
-            wait = {"bot_id": bot_id, "reply_to_message_id": card,
-                    "timeout_seconds": max(1, min(25, int(deadline - time.monotonic())))}
             try:
-                out = self.client.call_tool("wait_for_bot_updates", wait, timeout=40.0)
+                sent, _ = self._send_bot_message_compat(
+                    {
+                        "bot_id": bot_id,
+                        "content": summary,
+                        "actions": {"type": "approval", "risk": risk, "detail": detail, "expires_in_seconds": ttl},
+                        "client_message_id": f"approval-ring-{uuid4().hex[:16]}",
+                    }
+                )
             except RemoteMCPError as err:
-                # Other readers on this account can use up the read budget: wait, never fail.
-                if not _is_rate_limited(err):
-                    raise
-                time.sleep(min(RATE_LIMIT_WAIT_SECONDS, max(0.0, deadline - time.monotonic())))
-                continue
-            if out.get("answered"):
-                answer = out.get("answer") or {}
-                decision = {"approved": "approved", "expired": "expired"}.get(str(answer.get("decision")), "denied")
-                return {
-                    "decision": decision,
-                    "reason": f"Owner answered on Telbox ({answer.get('decision')}).",
-                    "reply_message_id": answer.get("reply_message_id"),
-                    "message_id": card,
-                    "ring": rang,
-                }
-        return {
-            "decision": "expired",
-            "reason": f"Timed out after {ttl}s without owner approval; action blocked.",
-            "message_id": card,
-            "ring": rang,
-        }
+                if _is_schema_refusal(err):
+                    return None
+                raise
+            # A registered wait with its outbound record: the relay hands the owner's reply to
+            # this wait instead of starting a new instruction with it.
+            self._record_sent(sent, waiter_id)
+            card = str(sent.get("message_id") or "")
+            bot_id = str(sent.get("bot_id") or bot_id)  # the bot the card was sent as
+            started = time.monotonic()
+            # The server settles an unanswered card on a read after its expiry, hence the 5 s.
+            deadline = started + float(ttl) + 5
+            rang: dict[str, Any] | None = None
+            limited = 0  # rate limits in a row
+            while (left := deadline - time.monotonic()) > 0:
+                to_ring = started + ring_after - time.monotonic()
+                if rang is None and to_ring <= 0:
+                    try:
+                        rang = self.client.call_tool("ring_owner", {"bot_id": bot_id, "message_id": card})
+                    except (RemoteMCPError, OSError) as err:
+                        # Not allowed, quiet hours, free plan, rate limit...: the server's answer
+                        # stands. The card still waits in the chat and is not rung again.
+                        rang = {"rang": False, "reason": getattr(err, "code", None) or type(err).__name__}
+                    continue
+                hold = max(1, min(25, int(left if rang is not None else min(left, to_ring))))
+                wait = {"bot_id": bot_id, "reply_to_message_id": card, "timeout_seconds": hold}
+                try:
+                    # A hook is killed at its own timeout: a hung read must end soon after the wait.
+                    out = self.client.call_tool("wait_for_bot_updates", wait, timeout=hold + 15.0)
+                except RemoteMCPError as err:
+                    # Other readers on this account can use up the read budget: wait, never fail.
+                    if not _is_rate_limited(err):
+                        raise
+                    limited += 1
+                    time.sleep(min(card_wait_retry_seconds(limited), max(0.0, deadline - time.monotonic())))
+                    continue
+                limited = 0
+                if out.get("answered"):
+                    answer = out.get("answer") or {}
+                    answer_id = str(answer.get("reply_message_id") or "") or None
+                    decision = {"approved": "approved", "expired": "expired"}.get(
+                        str(answer.get("decision")), "denied"
+                    )
+                    return {
+                        "decision": decision,
+                        "reason": f"Owner answered on Telbox ({answer.get('decision')}).",
+                        "reply_message_id": answer_id,
+                        "message_id": card,
+                        "ring": rang,
+                    }
+            return {
+                "decision": "expired",
+                "reason": f"Timed out after {ttl}s without owner approval; action blocked.",
+                "message_id": card,
+                "ring": rang,
+            }
+        finally:
+            self._finish_waiter(waiter_id, answer_id)
 
     def ack_messages(
         self,

@@ -297,7 +297,10 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Require explicit out-of-band phone approval on Telbox before executing a destructive "
             "or production-impacting action (deploys, schema drops, force pushes, external sends). "
-            "Mints a 4-character confirmation code; critical actions require the code on voice replies."
+            "The user taps Approve or Reject on a card that carries a one-time code; anything but "
+            "decision \"approved\" is a no. If the card waits about a minute with no answer, Telbox "
+            "rings the user's phone once by itself, if they allowed this bot to ring them for that "
+            "risk level."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -332,9 +335,10 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "default": False,
                     "description": (
-                        "Also ring the user's phone with a Telbox call about this approval. Use only "
-                        "when you are blocked and the user would want to be interrupted; it rings "
-                        "only if the user switched on Can ring me for this bot in Telbox."
+                        "Ring the user's phone right away with a Telbox call about this approval, "
+                        "instead of after about a minute. Use only when you are blocked and the user "
+                        "would want to be interrupted now. Either way it rings only if the user "
+                        "switched on Can ring me for this bot in Telbox and allowed that risk level."
                     ),
                 },
             },

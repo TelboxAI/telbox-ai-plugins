@@ -563,6 +563,13 @@ def register_waiter(
     return waiter_id
 
 
+def has_waiters(host: str, *, config_path: Path | None = None, now: float | None = None) -> bool:
+    """True while a check-in or approval on this host is waiting for the owner."""
+    ts = time.time() if now is None else now
+    waiters = _read(host, config_path)["waiters"].values()
+    return any(isinstance(w, dict) and float(w.get("expires", 0)) > ts for w in waiters)
+
+
 def attach_waiter_message(
     host: str, waiter_id: str, message_id: str | None, *, config_path: Path | None = None
 ) -> None:

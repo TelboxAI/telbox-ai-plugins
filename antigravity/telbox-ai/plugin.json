@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
   "displayName": "Telbox AI",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "When Antigravity needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session. With Telbox Plus, it can ring your phone when it is stuck waiting for your approval.",
   "author": {
     "name": "Telbox",
