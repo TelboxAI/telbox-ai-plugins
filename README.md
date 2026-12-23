@@ -4,7 +4,7 @@ Telbox is a messaging app for iPhone and Android. Its free plugin puts check-ins
 
 On your phone? Get Telbox for [iPhone](https://apps.apple.com/app/id6770280447?ppid=983f0e2f-a6c1-4e30-8e43-163db392a3dc) or [Android](https://play.google.com/store/apps/details?id=ai.telbox.android). Then [choose your coding tool and share its setup link](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=mobile_install#install).
 
-[Install the free plugin](#install) · [Try a sample reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a plugin ZIP](#plugin-downloads)
+[Install the free plugin](#install) · [Agent calls, opening soon](https://telbox.ai/agent-calls/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=agent_calls_top) · [Try a sample reply in your browser](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=interactive_preview#preview) · [Download a plugin ZIP](#plugin-downloads)
 
 [Watch Codex and Antigravity share one Telbox inbox](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=two_agents_demo#two-agents) (22 seconds). We choose the retry tests for Codex and the currency tests for Antigravity in the Telbox iPhone simulator. Both test runs pass in the sessions that asked.
 
@@ -60,7 +60,7 @@ Then [link your phone](#connect-your-phone) and [try your first phone reply](#tr
 
 #### Claude Code ZIP setup
 
-Unzip the [Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip). Open a terminal in the extracted folder that contains `.claude-plugin` and `plugins`.
+Unzip the [Claude Code ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/telbox-ai-claude-code.zip). Open a terminal in the extracted folder that contains `.claude-plugin` and `plugins`.
 
 ```sh
 claude plugin marketplace add "$PWD"
@@ -78,21 +78,21 @@ Open a new Claude Code session, [link your phone](#connect-your-phone), and [sen
 The Antigravity CLI uses Git to install from GitHub. Make sure `git --version` works in your terminal, then run the install command.
 
 ```sh
-agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.9/antigravity/telbox-ai
+agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.16/antigravity/telbox-ai
 ```
 
 Open a new Antigravity chat, then [link your phone](#connect-your-phone).
 
 #### Antigravity ZIP setup
 
-[Download the Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) and unzip it. Open a terminal in the folder that contains the extracted `telbox-ai` folder. Run these commands.
+[Download the Antigravity ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/telbox-ai-antigravity.zip) and unzip it. Open a terminal in the folder that contains the extracted `telbox-ai` folder. Run these commands.
 
 ```sh
 agy plugin install ./telbox-ai
 agy plugin list
 ```
 
-Check that Telbox AI 0.1.9 is enabled, then [link your phone](#connect-your-phone). This install works without Git. If you use the Antigravity app, [follow the app ZIP setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
+Check that Telbox AI 0.1.16 or newer is enabled, then [link your phone](#connect-your-phone). This install works without Git. If you use the Antigravity app, [follow the app ZIP setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
 
 ## Connect your phone
 
@@ -127,13 +127,13 @@ Bring one project and a teammate to a [free 20-minute setup session](https://tel
 
 [Use the install commands](#install) to add Telbox to your coding tool. For a manual download, choose the ZIP for your tool.
 
-- **Codex** · [Download 0.1.10 marketplace ZIP (prerelease)](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/telbox-ai-codex-marketplace.zip) · [ZIP setup](#codex-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/SHA256SUMS.txt) · [Source](codex/telbox-ai)
-- **Claude Code** · [Download 0.1.9 ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-claude-code.zip) · [ZIP setup](#claude-code-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt) · [Source](plugins/telbox-ai)
-- **Antigravity** · [Download 0.1.9 ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/telbox-ai-antigravity.zip) · [ZIP setup](#antigravity-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.9/SHA256SUMS.txt) · [Source](antigravity/telbox-ai)
+- **Codex** · [Download the latest marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/telbox-ai-codex-marketplace.zip) · [ZIP setup](#codex-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/SHA256SUMS.txt) · [Source](codex/telbox-ai)
+- **Claude Code** · [Download the latest ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/telbox-ai-claude-code.zip) · [ZIP setup](#claude-code-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/SHA256SUMS.txt) · [Source](plugins/telbox-ai)
+- **Antigravity** · [Download the latest ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/telbox-ai-antigravity.zip) · [ZIP setup](#antigravity-zip-setup) · [SHA-256](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/SHA256SUMS.txt) · [Source](antigravity/telbox-ai)
 
 ### Codex ZIP setup
 
-Unzip the [Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/download/v0.1.10/telbox-ai-codex-marketplace.zip). Open a terminal in the extracted folder that contains `telbox-ai` and run:
+Unzip the [Codex marketplace ZIP](https://github.com/TelboxAI/telbox-ai-plugins/releases/latest/download/telbox-ai-codex-marketplace.zip). Open a terminal in the extracted folder that contains `telbox-ai` and run:
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -141,14 +141,6 @@ codex plugin add telbox-ai@telbox
 ```
 
 Open a new Codex chat, then [link your phone](#connect-your-phone).
-
-SHA-256 for `telbox-ai-codex-marketplace.zip`
-
-```text
-1b17b70905c3ab79bf0f26c4d470bbd6aff06f99617f7dd3d2cde6809e898354
-```
-
-Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in its path, Telbox can show as connected while its hooks fail to start. [Update to 0.1.9](https://github.com/TelboxAI/telbox-ai-plugins/releases/tag/claude-v0.1.9).
 
 ## What it does
 
@@ -158,6 +150,7 @@ Already using Telbox 0.1.8 in Claude Code? If your plugin folder has a space in 
   - **Walkie**: a spoken briefing, generated on your computer, alongside the written summary. Tap play in Telbox to hear it.
 - **Replies.** Tap a choice to answer the session that sent the card. On iPhone you can also type a reply. In the Android agent chat, use a card with choices.
 - **Live status.** While your agent works, the chat shows what it is doing, such as *Running tests*, and clears when it stops.
+- **Agent calls (opening soon).** If an approval has waited about a minute, your agent will be able to ring you in Telbox, with no phone number to buy. You choose which agent may ring and when. On a call, high-risk steps need a tap. [Try a sample call](https://telbox.ai/agent-calls/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=agent_calls).
 - **Approvals.** Before a risky step the agent asks on your phone with a short code. Use the approval card to approve or reject that request. Nothing is approved without you: in Claude Code, a command you have not approved falls through to Claude Code's normal permission prompt.
 
 ## Tools
