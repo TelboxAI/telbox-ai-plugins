@@ -20,6 +20,8 @@ In your Antigravity chat, ask:
 
 Open the **Antigravity** conversation in Telbox and tap **Summarize** on the card. Back at your computer, look for the summary in the same Antigravity chat.
 
+Antigravity must be open on your computer. After an update of this plugin, quit and reopen Antigravity.
+
 ## Check-In Modes
 
 - **Silent**: Logs milestone receipts quietly to your Telbox chat with no push notification buzz.
@@ -28,8 +30,13 @@ Open the **Antigravity** conversation in Telbox and tap **Summarize** on the car
 
 ## Phone approvals and rings
 
-- **Approvals**: ask Antigravity to check with you before a deploy or another risky step. Approve or reject the card in Telbox.
-- **Rings (Telbox Plus, Telbox 2.2 or later)**: when Antigravity is stuck waiting for your approval, it can ring your phone with a Telbox call. Answer, and an AI voice reads the request to you: approve low- and medium-risk steps by voice, and tap to approve high and critical ones. It rings only if you turned on **Can ring me** for this agent in Telbox (**Settings → Connected apps**), for the risk levels and quiet hours you chose. A missed call leaves the request in the chat. When you answer, the request's text and what you say on the call go to our AI provider, Google (Gemini API).
+- **Approvals**: ask Antigravity to check with you before a deploy or another risky step. Approve or reject the card in Telbox. Antigravity waits because you asked it to. To have risky commands held back until you approve them, turn on **Phone approval gate for risky commands** in the Telbox panel.
+- **Rings (Telbox 2.2 or later)**: when Antigravity has waited about a minute for your answer to a question or an approval, it can ring your phone once with a Telbox call. You can also ask Antigravity to call you with a summary. Answer, and an AI voice reads the request to you: answer questions and approve simple low- and medium-risk steps by voice, and tap to approve everything else. It rings only if you turned on **Can ring me** for this agent in Telbox (**Settings → Connected apps**), for the risk levels and quiet hours you chose. A question counts as medium risk. The Free plan includes 3 answered one-minute calls a month; paid plans include more. If your account can't be rung yet, the card simply waits in the chat. A missed call leaves the request in the chat. When you answer, the request's text and what you say on the call go to our AI provider, Google (Gemini API).
+
+## Good to know
+
+- If you use two computers with the same Telbox account, keep Antigravity open on only one of them while you answer from your phone. The other one can take your message.
+- If you close Antigravity at the moment it fetches your messages, Telbox can ask you to send a message again.
 
 ## Live activity
 

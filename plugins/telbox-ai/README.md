@@ -26,9 +26,15 @@ Open the **Claude Code** conversation in Telbox and tap **Summarize** on the car
 ## What it does
 
 - **Check-ins**: silent receipts, cards with numbered choices, or a spoken walkie briefing generated on your computer.
-- **Replies**: tap a card choice in the Claude Code chat. On iPhone you can also type your answer.
-- **Approvals**: the `PreToolUse` hook can hold a command until you approve it on your phone. Commands you have not approved fall through to Claude Code's normal permission prompt; the plugin never approves anything by itself.
-- **Rings (Telbox Plus, Telbox 2.2 or later)**: when Claude Code is stuck waiting for your approval, it can ring your phone with a Telbox call. Answer, and an AI voice reads the request to you: approve low- and medium-risk steps by voice, and tap to approve high and critical ones. It rings only if you turned on **Can ring me** for this agent in Telbox (**Settings → Connected apps**), for the risk levels and quiet hours you chose. A missed call leaves the request in the chat.
+- **Replies**: tap a card choice in the Claude Code chat. On iPhone you can also type your answer. Claude Code must be open on your computer. After an update of this plugin, quit and reopen Claude Code.
+- **Approvals**: turn on the gate (`gate_destructive_commands`), and the `PreToolUse` hook holds a risky command until you approve it on your phone, in the chats you use from your phone. The card names the command and the folder it runs in, and your OK counts for that command in that folder. If you reject it or do not answer, it does not run. Everything else goes through Claude Code's normal permission prompt; the plugin never approves anything by itself.
+- **Rings (Telbox 2.2 or later)**: when Claude Code has waited about a minute for your answer to a question or an approval, it can ring your phone once with a Telbox call. You can also ask Claude Code to call you with a summary. Answer, and an AI voice reads the request to you: answer questions and approve simple low- and medium-risk steps by voice, and tap to approve everything else. It rings only if you turned on **Can ring me** for this agent in Telbox (**Settings → Connected apps**), for the risk levels and quiet hours you chose. A question counts as medium risk. The Free plan includes 3 answered one-minute calls a month; paid plans include more. If your account can't be rung yet, the card simply waits in the chat. A missed call leaves the request in the chat.
+
+## Good to know
+
+- If you use two computers with the same Telbox account, keep Claude Code open on only one of them while you answer from your phone. The other one can take your message.
+- Claude Code does not tell the plugin when a turn ends with an error or when you press Esc. If your message gets no check mark, look at that chat on your computer.
+- If you close Claude Code at the moment it fetches your messages, Telbox can ask you to send a message again.
 
 ## Data
 

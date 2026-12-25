@@ -78,7 +78,7 @@ Open a new Claude Code session, [link your phone](#connect-your-phone), and [sen
 The Antigravity CLI uses Git to install from GitHub. Make sure `git --version` works in your terminal, then run the install command.
 
 ```sh
-agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.16/antigravity/telbox-ai
+agy plugin install https://github.com/TelboxAI/telbox-ai-plugins/tree/v0.1.17/antigravity/telbox-ai
 ```
 
 Open a new Antigravity chat, then [link your phone](#connect-your-phone).
@@ -92,7 +92,7 @@ agy plugin install ./telbox-ai
 agy plugin list
 ```
 
-Check that Telbox AI 0.1.16 or newer is enabled, then [link your phone](#connect-your-phone). This install works without Git. If you use the Antigravity app, [follow the app ZIP setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
+Check that Telbox AI 0.1.17 or newer is enabled, then [link your phone](#connect-your-phone). This install works without Git. If you use the Antigravity app, [follow the app ZIP setup guide](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=antigravity_zip_setup#antigravity-zip).
 
 ## Connect your phone
 
@@ -150,7 +150,7 @@ Open a new Codex chat, then [link your phone](#connect-your-phone).
   - **Walkie**: a spoken briefing, generated on your computer, alongside the written summary. Tap play in Telbox to hear it.
 - **Replies.** Tap a choice to answer the session that sent the card. On iPhone you can also type a reply. In the Android agent chat, use a card with choices.
 - **Live status.** While your agent works, the chat shows what it is doing, such as *Running tests*, and clears when it stops.
-- **Agent calls (opening soon).** If an approval has waited about a minute, your agent will be able to ring you in Telbox, with no phone number to buy. You choose which agent may ring and when. On a call, high-risk steps need a tap. [Try a sample call](https://telbox.ai/agent-calls/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=agent_calls).
+- **Agent calls (opening soon).** If a question or an approval has waited about a minute, your agent will be able to ring you in Telbox, with no phone number to buy. You choose which agent may ring and when. On a call, high-risk steps need a tap. [Try a sample call](https://telbox.ai/agent-calls/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=agent_calls).
 - **Approvals.** Before a risky step the agent asks on your phone with a short code. Use the approval card to approve or reject that request. Nothing is approved without you: in Claude Code, a command you have not approved falls through to Claude Code's normal permission prompt.
 
 ## Tools

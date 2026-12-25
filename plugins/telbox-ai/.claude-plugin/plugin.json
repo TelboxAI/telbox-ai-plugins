@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
-  "version": "0.1.16",
-  "description": "When Claude Code needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session. With Telbox Plus, it can ring your phone when it is stuck waiting for your approval.",
+  "version": "0.1.17",
+  "description": "When Claude Code needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session. If you allow it, it can ring your phone when it is stuck waiting for your answer or approval.",
   "author": {
     "name": "Telbox",
     "url": "https://telbox.ai"
